@@ -459,7 +459,7 @@ const TABS = [
   { id: "paymentTypes", label: "Payment Types" },
   { id: "giftcards", label: "Gift Cards", disabled: true },
   { id: "timekeeping", label: "Time", disabled: true },
-  { id: "reports", label: "Reports", disabled: true },
+  { id: "reports", label: "Reports" },
 ];
 
 function TabBar({ active, onChange }) {
@@ -1421,6 +1421,141 @@ function SalesPanel({ events, onAddEvent, creators, onAddCreator, paymentTypes, 
   );
 }
 
+function ReportsPanel({ events, creators, paymentTypes }) {
+  const [from, setFrom] = useState(todayLocalDateString());
+  const [to, setTo] = useState(todayLocalDateString());
+  const [sales, setSales] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const params = new URLSearchParams();
+      if (from) params.set("fromUtc", new Date(from + "T00:00:00").toISOString().replace("T", " ").replace(/\.\d{3}Z$/, ""));
+      if (to) params.set("toUtc", new Date(to + "T23:59:59.999").toISOString().replace("T", " ").replace(/\.\d{3}Z$/, ""));
+      const res = await fetch(`${PROXY_URL}/sales?${params.toString()}`);
+      if (!res.ok) throw new Error(`Server returned ${res.status}`);
+      const data = await res.json();
+      setSales(Array.isArray(data.sales) ? data.sales : []);
+    } catch (err) {
+      console.error(err);
+      setLoadError(err.message || "couldn't reach the server");
+    } finally {
+      setLoading(false);
+    }
+  }, [from, to]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const setPreset = (days) => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - days);
+    setFrom(localDateInputValue(start));
+    setTo(localDateInputValue(end));
+  };
+
+  // Same "clean number" rule as the Sales page: tax-inclusive payment types
+  // use `total`, tax-added types (card) use `subtotal`.
+  const cleanTotal = (s) => {
+    const inclusive = paymentTypes.find(pt => pt.name === s.paymentMethod)?.taxInclusive ?? true;
+    return inclusive ? s.total : s.subtotal;
+  };
+
+  const group = (keyFn) => {
+    const map = {};
+    for (const s of sales) {
+      const k = keyFn(s);
+      if (!map[k]) map[k] = { label: k, count: 0, amount: 0 };
+      map[k].count += 1;
+      map[k].amount += cleanTotal(s);
+    }
+    return Object.values(map).sort((a, b) => b.amount - a.amount);
+  };
+
+  const totalSales = sales.reduce((n, s) => n + cleanTotal(s), 0);
+  const txCount = sales.length;
+  const itemsSold = sales.reduce((n, s) => n + (s.items || []).reduce((m, i) => m + i.quantity, 0), 0);
+
+  const byProduct = (() => {
+    const map = {};
+    for (const s of sales) {
+      for (const i of (s.items || [])) {
+        if (!map[i.description]) map[i.description] = { label: i.description, qty: 0, amount: 0 };
+        map[i.description].qty += i.quantity;
+        map[i.description].amount += i.lineTotal;
+      }
+    }
+    return Object.values(map).sort((a, b) => b.amount - a.amount);
+  })();
+
+  const byEvent = group(s => events.find(ev => ev.id === s.eventId)?.name || "Non-Event Sales");
+  const byCreator = group(s => creators.find(c => c.id === s.creatorId)?.name || "Alison");
+  const byPayment = group(s => s.paymentMethod || "—");
+  const byDay = group(s => parseUtcTimestamp(s.createdAt).toLocaleDateString()).sort(
+    (a, b) => new Date(a.label) - new Date(b.label)
+  );
+
+  const th = { textAlign: "left", fontSize: 11.5, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--ink-soft)", padding: "6px 4px", borderBottom: "1px solid var(--linen-dark)" };
+  const thR = { ...th, textAlign: "right" };
+  const td = { padding: "7px 4px", borderBottom: "1px solid var(--linen-dark)", fontSize: 14 };
+  const tdR = { ...td, textAlign: "right", whiteSpace: "nowrap" };
+
+  const Table = ({ title, rows, countLabel }) => (
+    <div className="panel" style={{ marginTop: 18 }}>
+      <h2>{title}</h2>
+      {rows.length === 0 ? <div className="cart-empty">Nothing in this range.</div> : (
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr><th style={th}>Name</th><th style={thR}>{countLabel}</th><th style={thR}>Sales</th></tr></thead>
+          <tbody>
+            {rows.map(r => (
+              <tr key={r.label}><td style={td}>{r.label}</td><td style={tdR}>{r.qty ?? r.count}</td><td style={tdR}>{formatMoney(r.amount)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+
+  return (
+    <div>
+      <div className="panel">
+        <h2>Reports</h2>
+        <div className="field-row">
+          <div><label>From</label><input type="date" value={from} onChange={e => setFrom(e.target.value)} /></div>
+          <div><label>To</label><input type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+          <button className="btn btn-outline btn-sm" onClick={() => setPreset(0)}>Today</button>
+          <button className="btn btn-outline btn-sm" onClick={() => setPreset(6)}>Last 7 days</button>
+          <button className="btn btn-outline btn-sm" onClick={() => setPreset(29)}>Last 30 days</button>
+          <button className="btn btn-outline btn-sm" onClick={() => { setFrom(""); setTo(""); }}>All time</button>
+        </div>
+        {loadError && <div className="cart-line-sub" style={{ marginTop: 10 }}>Couldn't load report — {loadError}</div>}
+        {loading ? <div className="cart-empty">Loading…</div> : (
+          <div className="stat-grid">
+            <div className="stat-card"><div className="stat-label">Total Sales</div><div className="stat-value">{formatMoney(totalSales)}</div></div>
+            <div className="stat-card"><div className="stat-label">Transactions</div><div className="stat-value">{txCount}</div></div>
+            <div className="stat-card"><div className="stat-label">Items Sold</div><div className="stat-value">{itemsSold}</div></div>
+            <div className="stat-card"><div className="stat-label">Avg Sale</div><div className="stat-value">{formatMoney(txCount ? totalSales / txCount : 0)}</div></div>
+          </div>
+        )}
+      </div>
+      {!loading && !loadError && (
+        <React.Fragment>
+          <Table title="By Product" rows={byProduct} countLabel="Qty" />
+          <Table title="By Event" rows={byEvent} countLabel="Sales #" />
+          <Table title="By Creator" rows={byCreator} countLabel="Sales #" />
+          <Table title="By Payment Type" rows={byPayment} countLabel="Sales #" />
+          <Table title="By Day" rows={byDay} countLabel="Sales #" />
+        </React.Fragment>
+      )}
+    </div>
+  );
+}
+
 function App() {
   const [tab, setTab] = useState("pos");
   const [products, setProducts] = useState(SEED_PRODUCTS);
@@ -1875,7 +2010,7 @@ function App() {
 
           {tab === "giftcards" && <ComingSoon label="Gift Cards & Coupons" />}
           {tab === "timekeeping" && <ComingSoon label="Time" />}
-          {tab === "reports" && <ComingSoon label="Reports" />}
+          {tab === "reports" && <ReportsPanel events={events} creators={creators} paymentTypes={paymentTypes} />}
 
           {lastSale && (
             <div className="panel" style={{ marginTop: 18 }}>
