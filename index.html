@@ -1434,7 +1434,7 @@ const CA_DEFAULT = { events: [{ id: "mcff-2027", name: "Mower County Free Fair (
   { id: "chicken", name: "Chicken", category: "Crochet", goal: 0, sizes: [] },
 ] }] };
 // A product with no sizes is one line with its own total goal (count key "event|item|_").
-const caRows = i => (i.sizes && i.sizes.length ? i.sizes : [{ id: "_", label: "", goal: +i.goal || 0, whole: true }]);
+const caRows = i => (i.sizes && i.sizes.length ? i.sizes : [{ id: "_", label: "", goal: +i.goal || 0, price: +i.price || 0, whole: true }]);
 function GoalsPanel() {
   const [goals, setGoals] = useState(null);
   const [mine, setMine] = useState({});
@@ -1506,7 +1506,7 @@ function GoalsPanel() {
                       </div>
                     </div>
                     <div style={{ display: "flex", gap: 22, marginTop: 8, flexWrap: "wrap" }}>
-                      {[["Total goal", goal || "—"], ["Jen", j], ["Made", made], ["Remaining", goal ? (made >= goal ? "Done ✓" : goal - made) : "—"]].map(([l, v]) => (
+                      {[["Total goal", goal || "—"], ["Sale price", +s.price > 0 ? formatMoney(+s.price) : "—"], ["Jen", j], ["Made", made], ["Remaining", goal ? (made >= goal ? "Done ✓" : goal - made) : "—"]].map(([l, v]) => (
                         <div key={l} style={{ display: "flex", flexDirection: "column", fontSize: 11, color: "var(--ink-soft)", textTransform: "uppercase", letterSpacing: ".03em" }}>
                           {l}<b style={{ fontSize: 22, color: "var(--ink)", textTransform: "none" }}>{v}</b></div>))}
                     </div>
