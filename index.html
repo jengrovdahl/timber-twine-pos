@@ -1919,7 +1919,7 @@ function App() {
       )}
       <div className="app-body">
         <TabBar active={tab} onChange={setTab} />
-        <main>
+        <main style={tab === "goals" ? { maxWidth: "none" } : undefined}>
           {tab === "pos" && (
             <div className="layout">
               <div className="panel">
