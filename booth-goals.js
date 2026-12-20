@@ -107,7 +107,7 @@
 .bgz .sort button{font:inherit;font-size:12px;padding:5px 10px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .bgz .sort button.on{background:var(--wal);border-color:var(--wal);color:#fff}
 .bgz .cat{font-weight:800;font-size:17px;margin:14px 0 8px}
-.bgz .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.bgz .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-items:start}
 .bgz .wide{grid-column:1/-1;background:var(--card);border:2px solid var(--wal);border-radius:12px;padding:12px 14px}
 .bgz .tile{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--joint);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .bgz .tile.jen{border-top-color:var(--jen)} .bgz .tile.alison{border-top-color:var(--ali)}
