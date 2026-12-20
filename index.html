@@ -1661,10 +1661,24 @@ function App() {
     setCart(prev => prev.filter(l => l.key !== key));
   }, []);
 
+  // Re-read stock counts from the server. The server is what actually takes
+  // sold items out of inventory, so this keeps the product grid in step.
+  const refreshProducts = useCallback(async () => {
+    try {
+      const res = await fetch(`${PROXY_URL}/products`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.products)) setProducts(data.products);
+    } catch (err) {
+      console.error(err);
+    }
+  }, []);
+
   const syncPendingSales = useCallback(async () => {
     const pending = loadPendingSales();
     if (pending.length === 0) return;
     const stillPending = [];
+    let syncedAny = false;
     for (const sale of pending) {
       try {
         const res = await fetch(`${PROXY_URL}/sale`, {
@@ -1673,13 +1687,15 @@ function App() {
           body: JSON.stringify(sale),
         });
         if (!res.ok) throw new Error(`Server returned ${res.status}`);
+        syncedAny = true;
       } catch (err) {
         stillPending.push(sale);
       }
     }
     savePendingSales(stillPending);
     setPendingSalesCount(stillPending.length);
-  }, []);
+    if (syncedAny) refreshProducts();
+  }, [refreshProducts]);
 
   useEffect(() => {
     setPendingSalesCount(loadPendingSales().length);
@@ -1721,18 +1737,26 @@ function App() {
       savePendingSales(remaining);
       setPendingSalesCount(remaining.length);
       setLastSale({ subtotal, tax, total, count: cart.length, offline: false });
+      refreshProducts();
     } catch (err) {
       console.error(err);
       // Couldn't reach the server right now — the sale is already saved
       // locally above and will sync automatically once connectivity is
       // back, so it's safe to move on to the next customer.
       setLastSale({ subtotal, tax, total, count: cart.length, offline: true });
+      // Show the reduced stock right away; the server applies the real
+      // deduction when the queued sale syncs, and then we re-read it.
+      setProducts(prev => prev.map(p => {
+        if (p.trackStock === false) return p;
+        const sold = payload.items.filter(it => it.id === p.id).reduce((n, it) => n + it.qty, 0);
+        return sold ? { ...p, stock: Math.max(0, p.stock - sold) } : p;
+      }));
     } finally {
       setCart([]);
       setSaleDate(todayLocalDateString());
       setCheckingOut(false);
     }
-  }, [cart, selectedEventId, selectedCreatorId]);
+  }, [cart, selectedEventId, selectedCreatorId, refreshProducts]);
 
   return (
     <React.Fragment>
