@@ -1482,6 +1482,7 @@ function GoalsPanel() {
   const [ed, setEd] = useState(null);
   const [newEv, setNewEv] = useState(null);
   const [q, setQ] = useState("");
+  const [sortBy, setSortBy] = useState(() => { try { return localStorage.getItem("tt_goal_sort") || "added"; } catch (e) { return "added"; } });
   const KV = `${HH_API}/kv?key=hhc_ca_goals`;
   const load = useCallback(async () => {
     const msgs = [];
@@ -1525,6 +1526,12 @@ function GoalsPanel() {
   const qq = q.trim().toLowerCase();
   const shown = !qq ? evV.items : evV.items.filter(i => [i.name, i.category, i.notes, CA_OWNER_LBL[caOwner(i)], ...(i.sizes || []).map(s => s.label)].join(" ").toLowerCase().includes(qq));
   const cats = [...new Set(shown.map(i => i.category || "Other"))];
+  const leftOf = i => caRows(i).reduce((a, s) => { const k = `${ev.id}|${i.id}|${s.id}`; return a + Math.max(0, (+s.goal || 0) - (mine[k] || 0) - (jen[k] || 0)); }, 0);
+  const sorted = [...shown];
+  if (sortBy === "az") sorted.sort((a, b) => a.name.localeCompare(b.name));
+  if (sortBy === "za") sorted.sort((a, b) => b.name.localeCompare(a.name));
+  if (sortBy === "left") sorted.sort((a, b) => leftOf(b) - leftOf(a));
+  if (sortBy === "sizes") sorted.sort((a, b) => ((a.sizes || []).length > 0) - ((b.sizes || []).length > 0));
   const step = { width: 30, height: 30, borderRadius: 8, border: "1.5px solid var(--forest)", background: "#fff", color: "var(--forest)", fontSize: 17, padding: 0, fontWeight: 700, cursor: "pointer" };
   const inp = { padding: "8px 10px", borderRadius: 8, fontSize: 15, border: "1px solid #d8cdb8" };
   const lnk = { background: "none", border: "none", color: "var(--ink-soft)", textDecoration: "underline", cursor: "pointer", fontSize: 13, padding: "2px 4px" };
@@ -1599,12 +1606,14 @@ function GoalsPanel() {
       {ed && ed.isNew && <div style={{ ...card, border: "2px solid var(--forest)" }}>{editForm()}</div>}
       <GoalsSummary ev={evV} mine={mine} jen={jen} />
       {!evV.items.length && !ed && <p style={{ color: "var(--ink-soft)" }}>No products yet. Tap + Add product.</p>}
+      {evV.items.length > 1 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", margin: "4px 0 10px", fontSize: 13, color: "var(--ink-soft)" }}>Sort:{[["added", "Order added"], ["az", "A–Z"], ["za", "Z–A"], ["left", "Most left to make"], ["sizes", "Sizes last"]].map(([v, l]) =>
+        <button key={v} onClick={() => { setSortBy(v); try { localStorage.setItem("tt_goal_sort", v); } catch (e) {} }} style={{ fontSize: 12, padding: "5px 10px", borderRadius: 16, border: "1px solid " + (sortBy === v ? "var(--forest)" : "#d8cdb8"), background: sortBy === v ? "var(--forest)" : "#fff", color: sortBy === v ? "#fff" : "var(--ink)", cursor: "pointer" }}>{l}</button>)}</div>}
       {qq && !shown.length && <p style={{ color: "var(--ink-soft)" }}>No products match “{q}”.</p>}
       {cats.map(c => (
         <div key={c}>
           <h3 style={{ margin: "16px 0 8px", color: "var(--forest)" }}>{c}</h3>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))", gap: 10 }}>
-          {shown.filter(i => (i.category || "Other") === c).map(i => {
+          {sorted.filter(i => (i.category || "Other") === c).map(i => {
             const own = caOwner(i);
             if (ed && !ed.isNew && ed.id === i.id) return <div key={i.id} style={{ ...card, gridColumn: "1/-1" }}>{editForm()}</div>;
             return (
