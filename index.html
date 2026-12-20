@@ -1431,8 +1431,10 @@ function SalesPanel({ events, onAddEvent, creators, onAddCreator, paymentTypes, 
    ------------------------------------------------------------- */
 const HH_API = "https://hen-house-proxy.jengrovdahl.workers.dev";
 const CA_DEFAULT = { events: [{ id: "mcff-2027", name: "Mower County Free Fair (MCFF)", items: [
-  { id: "chicken", name: "Chicken", category: "Crochet", sizes: [{ id: "small", label: "Small", goal: 0 }, { id: "medium", label: "Medium", goal: 0 }] },
+  { id: "chicken", name: "Chicken", category: "Crochet", goal: 0, sizes: [] },
 ] }] };
+// A product with no sizes is one line with its own total goal (count key "event|item|_").
+const caRows = i => (i.sizes && i.sizes.length ? i.sizes : [{ id: "_", label: "", goal: +i.goal || 0, whole: true }]);
 function GoalsPanel() {
   const [goals, setGoals] = useState(null);
   const [mine, setMine] = useState({});
@@ -1470,7 +1472,7 @@ function GoalsPanel() {
         </select>
         <button className="btn btn-outline btn-sm" onClick={load}>↻ Refresh</button>
       </div>
-      <p style={{ color: "var(--ink-soft)", fontSize: 13.5, marginTop: 0 }}>Enter how many you've made. Jen enters hers in Hen House. Goals and products are set in The Crooked Acorn app.</p>
+      <p style={{ color: "var(--ink-soft)", fontSize: 13.5, marginTop: 0 }}>Tap + or − to count what you've made. Jen counts hers in Hen House. Goals and products are set in The Crooked Acorn app.</p>
       {err && <p style={{ color: "#a33", fontSize: 13.5 }}>{err}</p>}
       {cats.map(c => (
         <div key={c}>
@@ -1478,12 +1480,12 @@ function GoalsPanel() {
           {ev.items.filter(i => (i.category || "Other") === c).map(i => (
             <div key={i.id} style={{ background: "#fff", border: "1px solid var(--cream-2)", borderRadius: 12, padding: "12px 14px", marginBottom: 10 }}>
               <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 4 }}>{i.name}</div>
-              {i.sizes.map(s => {
+              {caRows(i).map(s => {
                 const k = `${ev.id}|${i.id}|${s.id}`, a = mine[k] || 0, j = jen[k] || 0, goal = +s.goal || 0, made = a + j;
                 return (
-                  <div key={s.id} style={{ borderTop: "1px solid var(--cream-2)", padding: "10px 0" }}>
+                  <div key={s.id} style={{ borderTop: s.whole ? "none" : "1px solid var(--cream-2)", padding: "10px 0" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                      <span style={{ fontWeight: 600, minWidth: 80 }}>{s.label}</span>
+                      <span style={{ fontWeight: 600, minWidth: 80 }}>{s.whole ? "" : s.label}</span>
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <span style={{ color: "var(--ink-soft)", fontSize: 13 }}>Alison</span>
                         <button style={step} onClick={() => setCount(k, a - 1)}>−</button>
