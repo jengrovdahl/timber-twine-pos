@@ -1481,6 +1481,7 @@ function GoalsPanel() {
   const [err, setErr] = useState("");
   const [ed, setEd] = useState(null);
   const [newEv, setNewEv] = useState(null);
+  const [q, setQ] = useState("");
   const KV = `${HH_API}/kv?key=hhc_ca_goals`;
   const load = useCallback(async () => {
     const msgs = [];
@@ -1521,7 +1522,9 @@ function GoalsPanel() {
   if (!ev) return <div className="panel"><p>No events yet.</p></div>;
   // Timber & Twine shows joint products and Alison's own; Jen's own products stay in Hen House.
   const evV = { ...ev, items: ev.items.filter(i => caOwner(i) !== "jen") };
-  const cats = [...new Set(evV.items.map(i => i.category || "Other"))];
+  const qq = q.trim().toLowerCase();
+  const shown = !qq ? evV.items : evV.items.filter(i => [i.name, i.category, i.notes, CA_OWNER_LBL[caOwner(i)], ...(i.sizes || []).map(s => s.label)].join(" ").toLowerCase().includes(qq));
+  const cats = [...new Set(shown.map(i => i.category || "Other"))];
   const step = { width: 30, height: 30, borderRadius: 8, border: "1.5px solid var(--forest)", background: "#fff", color: "var(--forest)", fontSize: 17, padding: 0, fontWeight: 700, cursor: "pointer" };
   const inp = { padding: "8px 10px", borderRadius: 8, fontSize: 15, border: "1px solid #d8cdb8" };
   const lnk = { background: "none", border: "none", color: "var(--ink-soft)", textDecoration: "underline", cursor: "pointer", fontSize: 13, padding: "2px 4px" };
@@ -1588,6 +1591,7 @@ function GoalsPanel() {
           <button className="btn btn-primary btn-sm" disabled={!newEv.trim()} onClick={async () => { const name = newEv.trim(), id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 6); setNewEv(null); await saveAll(b => ({ ...b, events: [...b.events, { id, name, items: [] }] })); setEvId(id); }}>Add</button>
           <button className="btn btn-outline btn-sm" onClick={() => setNewEv(null)}>Cancel</button></>}
         <button className="btn btn-primary btn-sm" onClick={() => setEd({ isNew: true, id: "item-" + Math.random().toString(36).slice(2, 8), name: "", category: "Crochet", owner: "joint", goal: 0, price: 0, sizes: [] })}>+ Add product</button>
+        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="🔍 Search products, notes…" style={{ ...inp, minWidth: 200 }} />
         <button className="btn btn-outline btn-sm" onClick={load}>↻ Refresh</button>
       </div>
       <p style={{ color: "var(--ink-soft)", fontSize: 13.5, marginTop: 0 }}>Tap + or − to count what you've made. Jen counts hers in Hen House. Products, goals, prices and notes edited here also update Jen's apps.</p>
@@ -1595,11 +1599,12 @@ function GoalsPanel() {
       {ed && ed.isNew && <div style={{ ...card, border: "2px solid var(--forest)" }}>{editForm()}</div>}
       <GoalsSummary ev={evV} mine={mine} jen={jen} />
       {!evV.items.length && !ed && <p style={{ color: "var(--ink-soft)" }}>No products yet. Tap + Add product.</p>}
+      {qq && !shown.length && <p style={{ color: "var(--ink-soft)" }}>No products match “{q}”.</p>}
       {cats.map(c => (
         <div key={c}>
           <h3 style={{ margin: "16px 0 8px", color: "var(--forest)" }}>{c}</h3>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))", gap: 10 }}>
-          {evV.items.filter(i => (i.category || "Other") === c).map(i => {
+          {shown.filter(i => (i.category || "Other") === c).map(i => {
             const own = caOwner(i);
             if (ed && !ed.isNew && ed.id === i.id) return <div key={i.id} style={{ ...card, gridColumn: "1/-1" }}>{editForm()}</div>;
             return (
@@ -1636,6 +1641,10 @@ function GoalsPanel() {
                 );
               })}
               <GoalNote value={i.notes || ""} onSave={v => updItem(i.id, it => ({ ...it, notes: v }))} />
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 4, borderTop: "1px solid var(--cream-2)", paddingTop: 6 }}>
+                {[["joint", "Joint"], ["jen", "Switch to Jen only"], ["alison", "Switch to Alison only"]].filter(([o]) => o !== own).map(([o, l]) =>
+                  <button key={o} onClick={() => updItem(i.id, it => ({ ...it, owner: o }))} style={{ fontSize: 11, padding: "4px 8px", borderRadius: 7, border: "1px solid #d8cdb8", background: "#fff", cursor: "pointer", color: "var(--forest)" }}>{l}</button>)}
+              </div>
             </div>);
           })}
           </div>
