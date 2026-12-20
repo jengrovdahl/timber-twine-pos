@@ -460,6 +460,7 @@ const TABS = [
   { id: "giftcards", label: "Gift Cards", disabled: true },
   { id: "timekeeping", label: "Time", disabled: true },
   { id: "reports", label: "Reports" },
+  { id: "goals", label: "Booth Goals" },
 ];
 
 function TabBar({ active, onChange }) {
@@ -1421,6 +1422,92 @@ function SalesPanel({ events, onAddEvent, creators, onAddCreator, paymentTypes, 
   );
 }
 
+
+/* ---------------------------------------------------------------
+   Booth Goals — joint making goals for The Crooked Acorn booth.
+   The goal list is set in The Crooked Acorn app (kept in Hen House's DB).
+   Alison's counts are saved here, in Timber & Twine's DB (/goal-counts).
+   Jen's counts come from Hen House and are shown read-only.
+   ------------------------------------------------------------- */
+const HH_API = "https://hen-house-proxy.jengrovdahl.workers.dev";
+const CA_DEFAULT = { events: [{ id: "mcff-2027", name: "Mower County Free Fair (MCFF)", items: [
+  { id: "chicken", name: "Chicken", category: "Crochet", sizes: [{ id: "small", label: "Small", goal: 0 }, { id: "medium", label: "Medium", goal: 0 }] },
+] }] };
+function GoalsPanel() {
+  const [goals, setGoals] = useState(null);
+  const [mine, setMine] = useState({});
+  const [jen, setJen] = useState({});
+  const [evId, setEvId] = useState(null);
+  const [err, setErr] = useState("");
+  const load = useCallback(async () => {
+    const msgs = [];
+    try { const r = await fetch(`${HH_API}/kv?key=hhc_ca_goals`); if (!r.ok) throw 0; const d = (await r.json()).data; setGoals(d && d.events ? d : CA_DEFAULT); } catch (e) { msgs.push("the goal list"); setGoals(g => g || CA_DEFAULT); }
+    try { const r = await fetch(`${PROXY_URL}/goal-counts`); if (!r.ok) throw 0; setMine((await r.json()).counts || {}); } catch (e) { msgs.push("your counts"); }
+    try { const r = await fetch(`${HH_API}/kv?key=hhc_ca_goal_counts`); if (!r.ok) throw 0; setJen((await r.json()).data || {}); } catch (e) { msgs.push("Jen's counts"); }
+    setErr(msgs.length ? `Couldn't load ${msgs.join(", ")}.` : "");
+  }, []);
+  useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
+  async function setCount(k, v) {
+    v = Math.max(0, Math.floor(+v || 0));
+    const before = mine[k] || 0;
+    setMine(p => ({ ...p, [k]: v }));
+    try {
+      const r = await fetch(`${PROXY_URL}/goal-counts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: k, count: v }) });
+      if (!r.ok) throw 0;
+    } catch (e) { setMine(p => ({ ...p, [k]: before })); setErr("Couldn't save that count. Check signal and try again."); }
+  }
+  if (!goals) return <div className="panel"><p>Loading…</p></div>;
+  const ev = goals.events.find(e => e.id === evId) || goals.events[0];
+  if (!ev) return <div className="panel"><p>No events yet. Jen adds them in The Crooked Acorn app.</p></div>;
+  const cats = [...new Set(ev.items.map(i => i.category || "Other"))];
+  const step = { width: 40, height: 40, borderRadius: 10, border: "1.5px solid var(--forest)", background: "#fff", color: "var(--forest)", fontSize: 22, fontWeight: 700, cursor: "pointer" };
+  return (
+    <div className="panel">
+      <h2>Booth Goals</h2>
+      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 6 }}>
+        <select value={ev.id} onChange={e => setEvId(e.target.value)} style={{ padding: "8px 10px", borderRadius: 8, fontSize: 15 }}>
+          {goals.events.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+        </select>
+        <button className="btn btn-outline btn-sm" onClick={load}>↻ Refresh</button>
+      </div>
+      <p style={{ color: "var(--ink-soft)", fontSize: 13.5, marginTop: 0 }}>Enter how many you've made. Jen enters hers in Hen House. Goals and products are set in The Crooked Acorn app.</p>
+      {err && <p style={{ color: "#a33", fontSize: 13.5 }}>{err}</p>}
+      {cats.map(c => (
+        <div key={c}>
+          <h3 style={{ margin: "16px 0 8px", color: "var(--forest)" }}>{c}</h3>
+          {ev.items.filter(i => (i.category || "Other") === c).map(i => (
+            <div key={i.id} style={{ background: "#fff", border: "1px solid var(--cream-2)", borderRadius: 12, padding: "12px 14px", marginBottom: 10 }}>
+              <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 4 }}>{i.name}</div>
+              {i.sizes.map(s => {
+                const k = `${ev.id}|${i.id}|${s.id}`, a = mine[k] || 0, j = jen[k] || 0, goal = +s.goal || 0, made = a + j;
+                return (
+                  <div key={s.id} style={{ borderTop: "1px solid var(--cream-2)", padding: "10px 0" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                      <span style={{ fontWeight: 600, minWidth: 80 }}>{s.label}</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <span style={{ color: "var(--ink-soft)", fontSize: 13 }}>Alison</span>
+                        <button style={step} onClick={() => setCount(k, a - 1)}>−</button>
+                        <input key={k + ":" + a} type="number" min="0" defaultValue={a} onBlur={e => { if (+e.target.value !== a) setCount(k, e.target.value); }}
+                          style={{ width: 64, textAlign: "center", borderRadius: 8, padding: "8px 4px", fontSize: 18, fontWeight: 700 }} />
+                        <button style={step} onClick={() => setCount(k, a + 1)}>+</button>
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", gap: 16, fontSize: 13, color: "var(--ink-soft)", marginTop: 6, alignItems: "center" }}>
+                      <span>Jen <b style={{ color: "var(--ink)" }}>{j}</b></span>
+                      <span>Together <b style={{ color: "var(--ink)" }}>{made}{goal ? ` / ${goal}` : ""}</b></span>
+                      {goal > 0 && <div style={{ flex: 1, height: 8, background: "var(--cream-2)", borderRadius: 5, overflow: "hidden" }}><div style={{ width: `${Math.min(100, (made / goal) * 100)}%`, height: "100%", background: "var(--rose)" }} /></div>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ReportsPanel({ events, creators, paymentTypes }) {
   const [from, setFrom] = useState(todayLocalDateString());
   const [to, setTo] = useState(todayLocalDateString());
@@ -2011,6 +2098,7 @@ function App() {
           {tab === "giftcards" && <ComingSoon label="Gift Cards & Coupons" />}
           {tab === "timekeeping" && <ComingSoon label="Time" />}
           {tab === "reports" && <ReportsPanel events={events} creators={creators} paymentTypes={paymentTypes} />}
+          {tab === "goals" && <GoalsPanel />}
 
           {lastSale && (
             <div className="panel" style={{ marginTop: 18 }}>
