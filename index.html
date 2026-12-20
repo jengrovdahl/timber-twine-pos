@@ -1441,14 +1441,17 @@ function GoalsPanel() {
   const [jen, setJen] = useState({});
   const [evId, setEvId] = useState(null);
   const [err, setErr] = useState("");
+  const [ed, setEd] = useState(null);
+  const KV = `${HH_API}/kv?key=hhc_ca_goals`;
   const load = useCallback(async () => {
     const msgs = [];
-    try { const r = await fetch(`${HH_API}/kv?key=hhc_ca_goals`); if (!r.ok) throw 0; const d = (await r.json()).data; setGoals(d && d.events ? d : CA_DEFAULT); } catch (e) { msgs.push("the goal list"); setGoals(g => g || CA_DEFAULT); }
+    try { const r = await fetch(KV); if (!r.ok) throw 0; const d = (await r.json()).data; setGoals(d && d.events ? d : CA_DEFAULT); } catch (e) { msgs.push("the goal list"); setGoals(g => g || CA_DEFAULT); }
     try { const r = await fetch(`${PROXY_URL}/goal-counts`); if (!r.ok) throw 0; setMine((await r.json()).counts || {}); } catch (e) { msgs.push("your counts"); }
     try { const r = await fetch(`${HH_API}/kv?key=hhc_ca_goal_counts`); if (!r.ok) throw 0; setJen((await r.json()).data || {}); } catch (e) { msgs.push("Jen's counts"); }
     setErr(msgs.length ? `Couldn't load ${msgs.join(", ")}.` : "");
   }, []);
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
+
   async function setCount(k, v) {
     v = Math.max(0, Math.floor(+v || 0));
     const before = mine[k] || 0;
@@ -1458,65 +1461,129 @@ function GoalsPanel() {
       if (!r.ok) throw 0;
     } catch (e) { setMine(p => ({ ...p, [k]: before })); setErr("Couldn't save that count. Check signal and try again."); }
   }
+
   if (!goals) return <div className="panel"><p>Loading…</p></div>;
   const ev = goals.events.find(e => e.id === evId) || goals.events[0];
-  // Notes live on the shared goal list (Hen House DB). Re-read it first so nothing else gets overwritten.
-  async function saveNotes(itemId, v, old) {
-    if (v === old) return;
+
+  // The product list is shared and kept in Hen House's DB. Re-read it right before saving so nobody's edit is lost.
+  async function saveEv(fn) {
     try {
-      const r = await fetch(`${HH_API}/kv?key=hhc_ca_goals`); if (!r.ok) throw 0;
-      const cur = (await r.json()).data; if (!cur || !cur.events) throw 0;
-      const next = { ...cur, events: cur.events.map(e => (e.id !== ev.id ? e : { ...e, items: e.items.map(it => (it.id === itemId ? { ...it, notes: v } : it)) })) };
-      const w = await fetch(`${HH_API}/kv?key=hhc_ca_goals`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: next }) });
-      if (!w.ok) throw 0; setGoals(next);
-    } catch (e) { setErr("Couldn't save that note. Check signal and try again."); }
+      const r = await fetch(KV); if (!r.ok) throw 0;
+      const cur = (await r.json()).data; const base = cur && cur.events ? cur : goals;
+      const next = { ...base, events: base.events.map(e => (e.id === ev.id ? fn(e) : e)) };
+      const w = await fetch(KV, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: next }) });
+      if (!w.ok) throw 0; setGoals(next); setErr("");
+    } catch (e) { setErr("Couldn't save. Check signal and try again."); }
   }
-  if (!ev) return <div className="panel"><p>No events yet. Jen adds them in The Crooked Acorn app.</p></div>;
+  const updItem = (id, fn) => saveEv(e => ({ ...e, items: e.items.map(it => (it.id === id ? fn(it) : it)) }));
+  const setRowField = (i, s, field, v) => updItem(i.id, it => (s.whole ? { ...it, [field]: v } : { ...it, sizes: it.sizes.map(z => (z.id === s.id ? { ...z, [field]: v } : z)) }));
+
+  if (!ev) return <div className="panel"><p>No events yet.</p></div>;
   const cats = [...new Set(ev.items.map(i => i.category || "Other"))];
   const step = { width: 40, height: 40, borderRadius: 10, border: "1.5px solid var(--forest)", background: "#fff", color: "var(--forest)", fontSize: 22, fontWeight: 700, cursor: "pointer" };
+  const inp = { padding: "8px 10px", borderRadius: 8, fontSize: 15, border: "1px solid #d8cdb8" };
+  const lnk = { background: "none", border: "none", color: "var(--ink-soft)", textDecoration: "underline", cursor: "pointer", fontSize: 13, padding: "2px 4px" };
+  const stat = { display: "flex", flexDirection: "column", fontSize: 11, color: "var(--ink-soft)", textTransform: "uppercase", letterSpacing: ".03em", gap: 2 };
+  const big = { fontSize: 22, color: "var(--ink)", textTransform: "none", lineHeight: "38px" };
+  const num = (v, onSave, ph, step0) => (
+    <input key={String(v)} type="number" min="0" step={step0 || 1} defaultValue={v || ""} placeholder={ph}
+      onKeyDown={e => { if (e.key === "Enter") e.target.blur(); }} onBlur={e => onSave(e.target.value)}
+      style={{ ...inp, width: 92, fontSize: 18, fontWeight: 700 }} />);
+
+  const editForm = () => {
+    const hasSizes = ed.sizes.length > 0;
+    const setSz = (n, p) => setEd({ ...ed, sizes: ed.sizes.map((z, m) => (m === n ? { ...z, ...p } : z)) });
+    return (
+      <div style={{ marginBottom: 6 }}>
+        {ed.isNew && <div style={{ fontWeight: 700, marginBottom: 8 }}>New product</div>}
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8, alignItems: "center" }}>
+          <input autoFocus={ed.isNew} value={ed.name} onChange={e => setEd({ ...ed, name: e.target.value })} placeholder="Product, e.g. Pig" style={{ ...inp, flex: 1, minWidth: 160 }} />
+          <input value={ed.category} onChange={e => setEd({ ...ed, category: e.target.value })} placeholder="Type, e.g. Crochet" style={{ ...inp, width: 150 }} />
+          {!hasSizes && <>
+            <label style={stat}>Total goal<input type="number" min="0" value={ed.goal || ""} placeholder="0" onChange={e => setEd({ ...ed, goal: Math.max(0, Math.floor(+e.target.value || 0)) })} style={{ ...inp, width: 90 }} /></label>
+            <label style={stat}>Sale price<input type="number" min="0" step="0.5" value={ed.price || ""} placeholder="$0" onChange={e => setEd({ ...ed, price: Math.max(0, +e.target.value || 0) })} style={{ ...inp, width: 90 }} /></label></>}
+        </div>
+        {ed.sizes.map((s, n) => (
+          <div key={s.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 6 }}>
+            <input value={s.label} onChange={e => setSz(n, { label: e.target.value })} placeholder="Size name" style={{ ...inp, width: 150 }} />
+            <span style={{ fontSize: 13, color: "var(--ink-soft)" }}>Goal</span>
+            <input type="number" min="0" value={s.goal || ""} placeholder="0" onChange={e => setSz(n, { goal: Math.max(0, Math.floor(+e.target.value || 0)) })} style={{ ...inp, width: 80 }} />
+            <span style={{ fontSize: 13, color: "var(--ink-soft)" }}>Price</span>
+            <input type="number" min="0" step="0.5" value={s.price || ""} placeholder="$0" onChange={e => setSz(n, { price: Math.max(0, +e.target.value || 0) })} style={{ ...inp, width: 80 }} />
+            <button style={lnk} disabled={n === 0} onClick={() => { const a = [...ed.sizes]; [a[n - 1], a[n]] = [a[n], a[n - 1]]; setEd({ ...ed, sizes: a }); }}>↑</button>
+            <button style={lnk} disabled={n === ed.sizes.length - 1} onClick={() => { const a = [...ed.sizes]; [a[n + 1], a[n]] = [a[n], a[n + 1]]; setEd({ ...ed, sizes: a }); }}>↓</button>
+            <button style={{ ...lnk, color: "#a33" }} onClick={() => setEd({ ...ed, sizes: ed.sizes.filter((z, m) => m !== n) })}>Remove size</button>
+          </div>
+        ))}
+        <button style={lnk} onClick={() => setEd({ ...ed, sizes: [...ed.sizes, { id: "size-" + Math.random().toString(36).slice(2, 8), label: "", goal: 0 }] })}>{hasSizes ? "+ Add size" : "+ Split into sizes (optional)"}</button>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
+          <button className="btn btn-primary btn-sm" disabled={!ed.name.trim() || ed.sizes.some(s => !s.label.trim())} onClick={() => {
+            const { isNew, ...it } = ed; const item = { ...it, name: ed.name.trim(), category: ed.category.trim() || "Other", sizes: ed.sizes.map(s => ({ ...s, label: s.label.trim() })) };
+            setEd(null); saveEv(e => ({ ...e, items: isNew ? [...e.items, item] : e.items.map(i => (i.id === item.id ? item : i)) }));
+          }}>Save</button>
+          <button className="btn btn-outline btn-sm" onClick={() => setEd(null)}>Cancel</button>
+          <span style={{ flex: 1 }} />
+          {!ed.isNew && <button style={{ ...lnk, color: "#a33" }} onClick={() => { if (!window.confirm(`Remove ${ed.name} from the goals?`)) return; const id = ed.id; setEd(null); saveEv(e => ({ ...e, items: e.items.filter(i => i.id !== id) })); }}>Remove product</button>}
+        </div>
+      </div>
+    );
+  };
+  const card = { background: "#fff", border: "1px solid var(--cream-2)", borderRadius: 12, padding: "12px 14px", marginBottom: 10 };
+
   return (
     <div className="panel">
       <h2>Booth Goals</h2>
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 6 }}>
-        <select value={ev.id} onChange={e => setEvId(e.target.value)} style={{ padding: "8px 10px", borderRadius: 8, fontSize: 15 }}>
+        <select value={ev.id} onChange={e => setEvId(e.target.value)} style={inp}>
           {goals.events.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
         </select>
+        <button className="btn btn-primary btn-sm" onClick={() => setEd({ isNew: true, id: "item-" + Math.random().toString(36).slice(2, 8), name: "", category: "Crochet", goal: 0, price: 0, sizes: [] })}>+ Add product</button>
         <button className="btn btn-outline btn-sm" onClick={load}>↻ Refresh</button>
       </div>
-      <p style={{ color: "var(--ink-soft)", fontSize: 13.5, marginTop: 0 }}>Tap + or − to count what you've made. Jen counts hers in Hen House. Goals and products are set in The Crooked Acorn app.</p>
+      <p style={{ color: "var(--ink-soft)", fontSize: 13.5, marginTop: 0 }}>Tap + or − to count what you've made. Jen counts hers in Hen House. Products, goals, prices and notes edited here also update Jen's apps.</p>
       {err && <p style={{ color: "#a33", fontSize: 13.5 }}>{err}</p>}
+      {ed && ed.isNew && <div style={{ ...card, border: "2px solid var(--forest)" }}>{editForm()}</div>}
+      {!ev.items.length && !ed && <p style={{ color: "var(--ink-soft)" }}>No products yet. Tap + Add product.</p>}
       {cats.map(c => (
         <div key={c}>
           <h3 style={{ margin: "16px 0 8px", color: "var(--forest)" }}>{c}</h3>
           {ev.items.filter(i => (i.category || "Other") === c).map(i => (
-            <div key={i.id} style={{ background: "#fff", border: "1px solid var(--cream-2)", borderRadius: 12, padding: "12px 14px", marginBottom: 10 }}>
-              <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 4 }}>{i.name}</div>
-              {caRows(i).map(s => {
-                const k = `${ev.id}|${i.id}|${s.id}`, a = mine[k] || 0, j = jen[k] || 0, goal = +s.goal || 0, made = a + j;
-                return (
-                  <div key={s.id} style={{ borderTop: s.whole ? "none" : "1px solid var(--cream-2)", padding: "10px 0" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                      <span style={{ fontWeight: 600, minWidth: 80 }}>{s.whole ? "" : s.label}</span>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <span style={{ color: "var(--ink-soft)", fontSize: 13 }}>Alison</span>
-                        <button style={step} onClick={() => setCount(k, a - 1)}>−</button>
-                        <input key={k + ":" + a} type="number" min="0" defaultValue={a} onBlur={e => { if (+e.target.value !== a) setCount(k, e.target.value); }}
-                          style={{ width: 64, textAlign: "center", borderRadius: 8, padding: "8px 4px", fontSize: 18, fontWeight: 700 }} />
-                        <button style={step} onClick={() => setCount(k, a + 1)}>+</button>
+            <div key={i.id} style={card}>
+              {ed && !ed.isNew && ed.id === i.id ? editForm() : <>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                  <span style={{ fontWeight: 700, fontSize: 16 }}>{i.name}</span>
+                  <button className="btn btn-outline btn-sm" onClick={() => setEd(JSON.parse(JSON.stringify({ ...i, category: i.category || "", goal: +i.goal || 0, price: +i.price || 0, sizes: i.sizes || [] })))}>✎ Edit</button>
+                </div>
+                {caRows(i).map(s => {
+                  const k = `${ev.id}|${i.id}|${s.id}`, a = mine[k] || 0, j = jen[k] || 0, goal = +s.goal || 0, made = a + j;
+                  return (
+                    <div key={s.id} style={{ borderTop: s.whole ? "none" : "1px solid var(--cream-2)", padding: "10px 0" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                        <span style={{ fontWeight: 600, minWidth: 80 }}>{s.whole ? "" : s.label}</span>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <span style={{ color: "var(--ink-soft)", fontSize: 13 }}>Alison</span>
+                          <button style={step} onClick={() => setCount(k, a - 1)}>−</button>
+                          <input key={k + ":" + a} type="number" min="0" defaultValue={a} onBlur={e => { if (+e.target.value !== a) setCount(k, e.target.value); }}
+                            style={{ width: 64, textAlign: "center", borderRadius: 8, padding: "8px 4px", fontSize: 18, fontWeight: 700 }} />
+                          <button style={step} onClick={() => setCount(k, a + 1)}>+</button>
+                        </div>
                       </div>
+                      <div style={{ display: "flex", gap: 20, marginTop: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
+                        <label style={stat}>Total goal{num(goal, v => { v = Math.max(0, Math.floor(+v || 0)); if (v !== goal) setRowField(i, s, "goal", v); }, "0")}</label>
+                        <label style={stat}>Sale price{num(+s.price || 0, v => { v = Math.max(0, Math.round((+v || 0) * 100) / 100); if (v !== (+s.price || 0)) setRowField(i, s, "price", v); }, "$0", 0.5)}</label>
+                        <div style={stat}>Jen<b style={big}>{j}</b></div>
+                        <div style={stat}>Made<b style={big}>{made}</b></div>
+                        <div style={stat}>Remaining<b style={{ ...big, color: goal && made >= goal ? "var(--forest)" : "var(--ink)" }}>{goal ? (made >= goal ? "Done ✓" : goal - made) : "—"}</b></div>
+                        {+s.price > 0 && goal > 0 && <div style={stat}>Goal value<b style={big}>{formatMoney(goal * s.price)}</b></div>}
+                      </div>
+                      {goal > 0 && <div style={{ height: 8, background: "var(--cream-2)", borderRadius: 5, overflow: "hidden", marginTop: 8 }}><div style={{ width: `${Math.min(100, (made / goal) * 100)}%`, height: "100%", background: "var(--rose)" }} /></div>}
                     </div>
-                    <div style={{ display: "flex", gap: 22, marginTop: 8, flexWrap: "wrap" }}>
-                      {[["Total goal", goal || "—"], ["Sale price", +s.price > 0 ? formatMoney(+s.price) : "—"], ["Jen", j], ["Made", made], ["Remaining", goal ? (made >= goal ? "Done ✓" : goal - made) : "—"]].map(([l, v]) => (
-                        <div key={l} style={{ display: "flex", flexDirection: "column", fontSize: 11, color: "var(--ink-soft)", textTransform: "uppercase", letterSpacing: ".03em" }}>
-                          {l}<b style={{ fontSize: 22, color: "var(--ink)", textTransform: "none" }}>{v}</b></div>))}
-                    </div>
-                    {goal > 0 && <div style={{ height: 8, background: "var(--cream-2)", borderRadius: 5, overflow: "hidden", marginTop: 8 }}><div style={{ width: `${Math.min(100, (made / goal) * 100)}%`, height: "100%", background: "var(--rose)" }} /></div>}
-                  </div>
-                );
-              })}
-              <textarea key={i.id + ":" + (i.notes || "")} defaultValue={i.notes || ""} rows={2} placeholder="Notes (pattern, colors, who's making what…)"
-                onBlur={e => saveNotes(i.id, e.target.value.trim(), i.notes || "")}
-                style={{ width: "100%", marginTop: 10, padding: "8px 10px", borderRadius: 8, fontSize: 14, fontFamily: "inherit", resize: "vertical", boxSizing: "border-box" }} />
+                  );
+                })}
+                <textarea key={i.id + ":" + (i.notes || "")} defaultValue={i.notes || ""} rows={2} placeholder="Notes (pattern, colors, who's making what…)"
+                  onBlur={e => { const v = e.target.value.trim(); if (v !== (i.notes || "")) updItem(i.id, it => ({ ...it, notes: v })); }}
+                  style={{ width: "100%", marginTop: 10, padding: "8px 10px", borderRadius: 8, fontSize: 14, fontFamily: "inherit", resize: "vertical", boxSizing: "border-box" }} />
+              </>}
             </div>
           ))}
         </div>
