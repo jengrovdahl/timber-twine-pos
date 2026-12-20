@@ -1437,6 +1437,12 @@ const CA_DEFAULT = { events: [{ id: "mcff-2027", name: "Mower County Free Fair (
 const caRows = i => (i.sizes && i.sizes.length ? i.sizes : [{ id: "_", label: "", goal: +i.goal || 0, price: +i.price || 0, whole: true }]);
 const caOwner = i => (i.owner === "jen" || i.owner === "alison" ? i.owner : "joint");
 const CA_OWNER_LBL = { joint: "Joint", jen: "Jen only", alison: "Alison only" };
+function GoalNote({ value, onSave }) {
+  const [open, setOpen] = useState(false);
+  if (!open) return <button onClick={() => setOpen(true)} style={{ background: "none", border: "none", textAlign: "left", fontSize: 12, color: "var(--ink-soft)", cursor: "pointer", padding: "2px 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{value ? `📝 ${value}` : "📝 Add note"}</button>;
+  return <textarea autoFocus defaultValue={value} rows={3} placeholder="Notes (pattern, colors, who's making what…)" onBlur={e => { const v = e.target.value.trim(); setOpen(false); if (v !== value) onSave(v); }}
+    style={{ width: "100%", padding: "6px 8px", borderRadius: 8, fontSize: 13, fontFamily: "inherit", boxSizing: "border-box" }} />;
+}
 function GoalsSummary({ ev, mine, jen }) {
   const lines = [];
   ev.items.forEach(i => caRows(i).forEach(s => { const k = `${ev.id}|${i.id}|${s.id}`;
@@ -1458,11 +1464,11 @@ function GoalsSummary({ ev, mine, jen }) {
           </div>))}
       </div>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", marginTop: 10 }}>
-        <thead><tr>{["Product", "Owner", "Goal", "Made", "Left", "Price", "Planned value"].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+        <thead><tr>{["Product", "Owner", "Goal", "Made", "Left", "Price", "Planned value", "Made value"].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
         <tbody>{lines.map(l => { const done = l.goal && l.made >= l.goal; const c = { ...td, color: done ? "var(--forest)" : "var(--ink)" };
           return <tr key={l.k}><td style={c}>{l.name}</td><td style={c}>{CA_OWNER_LBL[l.owner]}</td><td style={c}>{l.goal || "—"}</td><td style={c}>{l.made}</td>
-            <td style={c}>{l.goal ? (done ? "✓" : l.goal - l.made) : "—"}</td><td style={c}>{l.price ? formatMoney(l.price) : "—"}</td><td style={c}>{l.price && l.goal ? formatMoney(l.goal * l.price) : "—"}</td></tr>; })}</tbody>
-        <tfoot><tr>{["Total", "", all.goal, all.made, Math.max(0, all.goal - all.made), "", formatMoney(all.plan)].map((v, n) => <td key={n} style={{ ...td, fontWeight: 700, borderTop: "1.5px solid var(--cream-2)" }}>{v}</td>)}</tr></tfoot>
+            <td style={c}>{l.goal ? (done ? "✓" : l.goal - l.made) : "—"}</td><td style={c}>{l.price ? formatMoney(l.price) : "—"}</td><td style={c}>{l.price && l.goal ? formatMoney(l.goal * l.price) : "—"}</td><td style={c}>{l.price && l.made ? formatMoney(Math.min(l.made, l.goal || l.made) * l.price) : "—"}</td></tr>; })}</tbody>
+        <tfoot><tr>{["Total", "", all.goal, all.made, Math.max(0, all.goal - all.made), "", formatMoney(all.plan), formatMoney(all.madeVal)].map((v, n) => <td key={n} style={{ ...td, fontWeight: 700, borderTop: "1.5px solid var(--cream-2)" }}>{v}</td>)}</tr></tfoot>
       </table></div>
     </div>
   );
@@ -1514,15 +1520,15 @@ function GoalsPanel() {
   // Timber & Twine shows joint products and Alison's own; Jen's own products stay in Hen House.
   const evV = { ...ev, items: ev.items.filter(i => caOwner(i) !== "jen") };
   const cats = [...new Set(evV.items.map(i => i.category || "Other"))];
-  const step = { width: 40, height: 40, borderRadius: 10, border: "1.5px solid var(--forest)", background: "#fff", color: "var(--forest)", fontSize: 22, fontWeight: 700, cursor: "pointer" };
+  const step = { width: 30, height: 30, borderRadius: 8, border: "1.5px solid var(--forest)", background: "#fff", color: "var(--forest)", fontSize: 17, padding: 0, fontWeight: 700, cursor: "pointer" };
   const inp = { padding: "8px 10px", borderRadius: 8, fontSize: 15, border: "1px solid #d8cdb8" };
   const lnk = { background: "none", border: "none", color: "var(--ink-soft)", textDecoration: "underline", cursor: "pointer", fontSize: 13, padding: "2px 4px" };
   const stat = { display: "flex", flexDirection: "column", fontSize: 11, color: "var(--ink-soft)", textTransform: "uppercase", letterSpacing: ".03em", gap: 2 };
-  const big = { fontSize: 22, color: "var(--ink)", textTransform: "none", lineHeight: "38px" };
+  const big = { fontSize: 17, color: "var(--ink)", textTransform: "none", lineHeight: "30px" };
   const num = (v, onSave, ph, step0) => (
     <input key={String(v)} type="number" min="0" step={step0 || 1} defaultValue={v || ""} placeholder={ph}
       onKeyDown={e => { if (e.key === "Enter") e.target.blur(); }} onBlur={e => onSave(e.target.value)}
-      style={{ ...inp, width: 92, fontSize: 18, fontWeight: 700 }} />);
+      style={{ ...inp, width: "100%", boxSizing: "border-box", padding: "4px 6px", fontSize: 15, fontWeight: 700 }} />);
 
   const editForm = () => {
     const hasSizes = ed.sizes.length > 0;
@@ -1585,46 +1591,47 @@ function GoalsPanel() {
       {cats.map(c => (
         <div key={c}>
           <h3 style={{ margin: "16px 0 8px", color: "var(--forest)" }}>{c}</h3>
-          {evV.items.filter(i => (i.category || "Other") === c).map(i => (
-            <div key={i.id} style={card}>
-              {ed && !ed.isNew && ed.id === i.id ? editForm() : <>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                  <span style={{ fontWeight: 700, fontSize: 16 }}>{i.name}
-                    <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10, marginLeft: 8, background: caOwner(i) === "alison" ? "#f6e4ea" : "var(--cream-2)", color: caOwner(i) === "alison" ? "#9b4a63" : "var(--ink-soft)" }}>{CA_OWNER_LBL[caOwner(i)]}</span></span>
-                  <button className="btn btn-outline btn-sm" onClick={() => setEd(JSON.parse(JSON.stringify({ ...i, category: i.category || "", goal: +i.goal || 0, price: +i.price || 0, sizes: i.sizes || [] })))}>✎ Edit</button>
-                </div>
-                {caRows(i).map(s => {
-                  const k = `${ev.id}|${i.id}|${s.id}`, a = mine[k] || 0, j = jen[k] || 0, goal = +s.goal || 0, made = a + j;
-                  return (
-                    <div key={s.id} style={{ borderTop: s.whole ? "none" : "1px solid var(--cream-2)", padding: "10px 0" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                        <span style={{ fontWeight: 600, minWidth: 80 }}>{s.whole ? "" : s.label}</span>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <span style={{ color: "var(--ink-soft)", fontSize: 13 }}>Alison</span>
-                          <button style={step} onClick={() => setCount(k, a - 1)}>−</button>
-                          <input key={k + ":" + a} type="number" min="0" defaultValue={a} onBlur={e => { if (+e.target.value !== a) setCount(k, e.target.value); }}
-                            style={{ width: 64, textAlign: "center", borderRadius: 8, padding: "8px 4px", fontSize: 18, fontWeight: 700 }} />
-                          <button style={step} onClick={() => setCount(k, a + 1)}>+</button>
-                        </div>
-                      </div>
-                      <div style={{ display: "flex", gap: 20, marginTop: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-                        <label style={stat}>Total goal{num(goal, v => { v = Math.max(0, Math.floor(+v || 0)); if (v !== goal) setRowField(i, s, "goal", v); }, "0")}</label>
-                        <label style={stat}>Sale price{num(+s.price || 0, v => { v = Math.max(0, Math.round((+v || 0) * 100) / 100); if (v !== (+s.price || 0)) setRowField(i, s, "price", v); }, "$0", 0.5)}</label>
-                        {caOwner(i) === "joint" && <div style={stat}>Jen<b style={big}>{j}</b></div>}
-                        <div style={stat}>Made<b style={big}>{made}</b></div>
-                        <div style={stat}>Remaining<b style={{ ...big, color: goal && made >= goal ? "var(--forest)" : "var(--ink)" }}>{goal ? (made >= goal ? "Done ✓" : goal - made) : "—"}</b></div>
-                        {+s.price > 0 && goal > 0 && <div style={stat}>Goal value<b style={big}>{formatMoney(goal * s.price)}</b></div>}
-                      </div>
-                      {goal > 0 && <div style={{ height: 8, background: "var(--cream-2)", borderRadius: 5, overflow: "hidden", marginTop: 8 }}><div style={{ width: `${Math.min(100, (made / goal) * 100)}%`, height: "100%", background: "var(--rose)" }} /></div>}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(220px,1fr))", gap: 10 }}>
+          {evV.items.filter(i => (i.category || "Other") === c).map(i => {
+            const own = caOwner(i);
+            if (ed && !ed.isNew && ed.id === i.id) return <div key={i.id} style={{ ...card, gridColumn: "1/-1" }}>{editForm()}</div>;
+            return (
+            <div key={i.id} style={{ ...card, marginBottom: 0, padding: "10px 12px", borderTop: `4px solid ${own === "alison" ? "#b8677e" : own === "jen" ? "#2d5c1a" : "#b9a17e"}`, display: "flex", flexDirection: "column", gap: 6 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 6 }}>
+                <div><div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.25 }}>{i.name}</div>
+                  <span style={{ display: "inline-block", marginTop: 3, fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10, background: own === "alison" ? "#f6e4ea" : "var(--cream-2)", color: own === "alison" ? "#9b4a63" : "var(--ink-soft)" }}>{CA_OWNER_LBL[own]}</span></div>
+                <button title="Edit" style={{ width: 30, height: 30, flex: "none", border: "1px solid #d8cdb8", background: "#fff", borderRadius: 8, cursor: "pointer" }}
+                  onClick={() => setEd(JSON.parse(JSON.stringify({ ...i, category: i.category || "", goal: +i.goal || 0, price: +i.price || 0, sizes: i.sizes || [] })))}>✎</button>
+              </div>
+              {caRows(i).map((s, n) => {
+                const k = `${ev.id}|${i.id}|${s.id}`, a = mine[k] || 0, j = jen[k] || 0, goal = +s.goal || 0, made = a + j, done = goal && made >= goal;
+                return (
+                  <div key={s.id} style={{ borderTop: n ? "1px dashed #d8cdb8" : "none", paddingTop: n ? 6 : 0 }}>
+                    {!s.whole && <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 2 }}>{s.label}</div>}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 6, alignItems: "end" }}>
+                      <label style={stat}>Goal{num(goal, v => { v = Math.max(0, Math.floor(+v || 0)); if (v !== goal) setRowField(i, s, "goal", v); }, "0")}</label>
+                      <label style={stat}>Price{num(+s.price || 0, v => { v = Math.max(0, Math.round((+v || 0) * 100) / 100); if (v !== (+s.price || 0)) setRowField(i, s, "price", v); }, "$", 0.5)}</label>
+                      <div style={stat}>Made<b style={big}>{made}</b></div>
+                      <div style={stat}>Left<b style={{ ...big, color: done ? "var(--forest)" : "var(--ink)" }}>{goal ? (done ? "✓" : goal - made) : "—"}</b></div>
                     </div>
-                  );
-                })}
-                <textarea key={i.id + ":" + (i.notes || "")} defaultValue={i.notes || ""} rows={2} placeholder="Notes (pattern, colors, who's making what…)"
-                  onBlur={e => { const v = e.target.value.trim(); if (v !== (i.notes || "")) updItem(i.id, it => ({ ...it, notes: v })); }}
-                  style={{ width: "100%", marginTop: 10, padding: "8px 10px", borderRadius: 8, fontSize: 14, fontFamily: "inherit", resize: "vertical", boxSizing: "border-box" }} />
-              </>}
-            </div>
-          ))}
+                    <div style={{ height: 6, background: "var(--cream-2)", borderRadius: 4, overflow: "hidden", marginTop: 6 }}><div style={{ width: `${goal ? Math.min(100, (made / goal) * 100) : 0}%`, height: "100%", background: "var(--rose)" }} /></div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
+                      {own !== "jen" ? <>
+                        <span style={{ color: "var(--ink-soft)", fontSize: 13, flex: 1 }}>Alison</span>
+                        <button style={step} onClick={() => setCount(k, a - 1)}>−</button>
+                        <b style={{ minWidth: 24, textAlign: "center", fontSize: 16 }}>{a}</b>
+                        <button style={step} onClick={() => setCount(k, a + 1)}>+</button>
+                      </> : <span style={{ flex: 1 }} />}
+                      {own !== "alison" && <span style={{ color: "var(--ink-soft)", fontSize: 13, marginLeft: 8 }}>Jen <b style={{ color: "var(--ink)" }}>{j}</b></span>}
+                    </div>
+                    {+s.price > 0 && goal > 0 && <div style={{ fontSize: 11, color: "var(--ink-soft)", marginTop: 2 }}>Goal value {formatMoney(goal * s.price)}</div>}
+                  </div>
+                );
+              })}
+              <GoalNote value={i.notes || ""} onSave={v => updItem(i.id, it => ({ ...it, notes: v }))} />
+            </div>);
+          })}
+          </div>
         </div>
       ))}
     </div>
