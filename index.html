@@ -1446,28 +1446,28 @@ function GoalNote({ value, onSave }) {
 function GoalsSummary({ ev, mine, jen }) {
   const lines = [];
   ev.items.forEach(i => caRows(i).forEach(s => { const k = `${ev.id}|${i.id}|${s.id}`;
-    lines.push({ k, name: i.name + (s.whole ? "" : ` – ${s.label}`), owner: caOwner(i), goal: +s.goal || 0, made: (mine[k] || 0) + (jen[k] || 0), price: +s.price || 0 }); }));
+    lines.push({ k, name: i.name + (s.whole ? "" : ` – ${s.label}`), owner: caOwner(i), goal: +s.goal || 0, made: (mine[k] || 0) + (jen[k] || 0), a: mine[k] || 0, j: jen[k] || 0, price: +s.price || 0 }); }));
   if (!lines.length) return null;
   const tot = o => { const l = o ? lines.filter(x => x.owner === o) : lines;
-    return { goal: l.reduce((a, x) => a + x.goal, 0), made: l.reduce((a, x) => a + x.made, 0), plan: l.reduce((a, x) => a + x.goal * x.price, 0), madeVal: l.reduce((a, x) => a + Math.min(x.made, x.goal || x.made) * x.price, 0) }; };
-  const all = tot(); const groups = [["joint", "Joint"], ["alison", "Alison's own"]].filter(([o]) => lines.some(x => x.owner === o));
+    return { goal: l.reduce((a, x) => a + x.goal, 0), made: l.reduce((a, x) => a + x.made, 0), plan: l.reduce((a, x) => a + x.goal * x.price, 0), madeVal: l.reduce((a, x) => a + x.made * x.price, 0), a: l.reduce((s, x) => s + x.a, 0), j: l.reduce((s, x) => s + x.j, 0), aVal: l.reduce((s, x) => s + x.a * x.price, 0), jVal: l.reduce((s, x) => s + x.j * x.price, 0) }; };
+  const all = tot();
   const th = { textAlign: "left", fontSize: 11, textTransform: "uppercase", color: "var(--ink-soft)", padding: "4px 6px", borderBottom: "1.5px solid var(--cream-2)" };
   const td = { padding: "5px 6px", borderBottom: "1px solid var(--cream-2)", fontSize: 14 };
   return (
     <div style={{ background: "#fff", border: "1px solid var(--cream-2)", borderRadius: 12, padding: "12px 14px", marginBottom: 12 }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10 }}>
-        {[["Joint + Alison's", all], ...groups.map(([o, l]) => [l, tot(o)])].map(([l, t]) => (
+        {[["Alison", all.aVal, `${all.a} made`], ["Jen", all.jVal, `${all.j} made`], ["Total made", all.madeVal, `${all.made} of ${all.goal} goal · ${formatMoney(all.plan)} planned`]].map(([l, v, sub]) => (
           <div key={l} style={{ background: "var(--cream)", borderRadius: 10, padding: "10px 12px" }}>
             <div style={{ fontSize: 12, color: "var(--ink-soft)" }}>{l}</div>
-            <div style={{ fontSize: 22, fontWeight: 700 }}>{formatMoney(t.plan)}</div>
-            <div style={{ fontSize: 12, color: "var(--ink-soft)" }}>{t.made} made of {t.goal} · {Math.max(0, t.goal - t.made)} left · {formatMoney(t.madeVal)} made so far</div>
+            <div style={{ fontSize: 22, fontWeight: 700 }}>{formatMoney(v)}</div>
+            <div style={{ fontSize: 12, color: "var(--ink-soft)" }}>{sub}</div>
           </div>))}
       </div>
       <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", marginTop: 10 }}>
         <thead><tr>{["Product", "Owner", "Goal", "Made", "Left", "Price", "Planned value", "Made value"].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
         <tbody>{lines.map(l => { const done = l.goal && l.made >= l.goal; const c = { ...td, color: done ? "var(--forest)" : "var(--ink)" };
           return <tr key={l.k}><td style={c}>{l.name}</td><td style={c}>{CA_OWNER_LBL[l.owner]}</td><td style={c}>{l.goal || "—"}</td><td style={c}>{l.made}</td>
-            <td style={c}>{l.goal ? (done ? "✓" : l.goal - l.made) : "—"}</td><td style={c}>{l.price ? formatMoney(l.price) : "—"}</td><td style={c}>{l.price && l.goal ? formatMoney(l.goal * l.price) : "—"}</td><td style={c}>{l.price && l.made ? formatMoney(Math.min(l.made, l.goal || l.made) * l.price) : "—"}</td></tr>; })}</tbody>
+            <td style={c}>{l.goal ? (done ? "✓" : l.goal - l.made) : "—"}</td><td style={c}>{l.price ? formatMoney(l.price) : "—"}</td><td style={c}>{l.price && l.goal ? formatMoney(l.goal * l.price) : "—"}</td><td style={c}>{l.price && l.made ? formatMoney(l.made * l.price) : "—"}</td></tr>; })}</tbody>
         <tfoot><tr>{["Total", "", all.goal, all.made, Math.max(0, all.goal - all.made), "", formatMoney(all.plan), formatMoney(all.madeVal)].map((v, n) => <td key={n} style={{ ...td, fontWeight: 700, borderTop: "1.5px solid var(--cream-2)" }}>{v}</td>)}</tr></tfoot>
       </table></div>
     </div>
