@@ -1555,14 +1555,16 @@ function ReportsPanel({ events, creators, paymentTypes }) {
     const map = {};
     for (const s of sales) {
       const k = keyFn(s);
-      if (!map[k]) map[k] = { label: k, count: 0, amount: 0 };
+      if (!map[k]) map[k] = { label: k, count: 0, amount: 0, tax: 0 };
       map[k].count += 1;
       map[k].amount += cleanTotal(s);
+      map[k].tax += s.tax || 0;
     }
     return Object.values(map).sort((a, b) => b.amount - a.amount);
   };
 
   const totalSales = sales.reduce((n, s) => n + cleanTotal(s), 0);
+  const totalTax = sales.reduce((n, s) => n + (s.tax || 0), 0);
   const txCount = sales.length;
   const itemsSold = sales.reduce((n, s) => n + (s.items || []).reduce((m, i) => m + i.quantity, 0), 0);
 
@@ -1590,16 +1592,19 @@ function ReportsPanel({ events, creators, paymentTypes }) {
   const td = { padding: "7px 4px", borderBottom: "1px solid var(--linen-dark)", fontSize: 14 };
   const tdR = { ...td, textAlign: "right", whiteSpace: "nowrap" };
 
-  const Table = ({ title, rows, countLabel }) => (
+  const Table = ({ title, rows, countLabel, showTax }) => (
     <div className="panel" style={{ marginTop: 18 }}>
       <h2>{title}</h2>
       {rows.length === 0 ? <div className="cart-empty">Nothing in this range.</div> : (
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead><tr><th style={th}>Name</th><th style={thR}>{countLabel}</th><th style={thR}>Sales</th></tr></thead>
+          <thead><tr><th style={th}>Name</th><th style={thR}>{countLabel}</th><th style={thR}>Sales</th>{showTax && <th style={thR}>Sales Tax Owed</th>}</tr></thead>
           <tbody>
             {rows.map(r => (
-              <tr key={r.label}><td style={td}>{r.label}</td><td style={tdR}>{r.qty ?? r.count}</td><td style={tdR}>{formatMoney(r.amount)}</td></tr>
+              <tr key={r.label}><td style={td}>{r.label}</td><td style={tdR}>{r.qty ?? r.count}</td><td style={tdR}>{formatMoney(r.amount)}</td>{showTax && <td style={tdR}>{formatMoney(r.tax)}</td>}</tr>
             ))}
+            {showTax && (
+              <tr><td style={{ ...td, fontWeight: 700 }}>Total</td><td style={{ ...tdR, fontWeight: 700 }}>{rows.reduce((n, r) => n + r.count, 0)}</td><td style={{ ...tdR, fontWeight: 700 }}>{formatMoney(rows.reduce((n, r) => n + r.amount, 0))}</td><td style={{ ...tdR, fontWeight: 700 }}>{formatMoney(rows.reduce((n, r) => n + r.tax, 0))}</td></tr>
+            )}
           </tbody>
         </table>
       )}
@@ -1625,6 +1630,7 @@ function ReportsPanel({ events, creators, paymentTypes }) {
           <div className="stat-grid">
             <div className="stat-card"><div className="stat-label">Total Sales</div><div className="stat-value">{formatMoney(totalSales)}</div></div>
             <div className="stat-card"><div className="stat-label">Transactions</div><div className="stat-value">{txCount}</div></div>
+            <div className="stat-card"><div className="stat-label">Sales Tax Owed</div><div className="stat-value">{formatMoney(totalTax)}</div></div>
             <div className="stat-card"><div className="stat-label">Items Sold</div><div className="stat-value">{itemsSold}</div></div>
             <div className="stat-card"><div className="stat-label">Avg Sale</div><div className="stat-value">{formatMoney(txCount ? totalSales / txCount : 0)}</div></div>
           </div>
@@ -1635,7 +1641,7 @@ function ReportsPanel({ events, creators, paymentTypes }) {
           <Table title="By Product" rows={byProduct} countLabel="Qty" />
           <Table title="By Event" rows={byEvent} countLabel="Sales #" />
           <Table title="By Creator" rows={byCreator} countLabel="Sales #" />
-          <Table title="By Payment Type" rows={byPayment} countLabel="Sales #" />
+          <Table title="By Payment Type" rows={byPayment} countLabel="Sales #" showTax />
           <Table title="By Day" rows={byDay} countLabel="Sales #" />
         </React.Fragment>
       )}
