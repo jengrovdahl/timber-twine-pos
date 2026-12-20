@@ -1,4 +1,3 @@
-import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime";
 /* Booth Goals — one shared screen used by The Crooked Acorn, Hen House and Timber & Twine.
    The same file is copied into all three repos, so the layout is identical everywhere.
    Usage: React.createElement(window.BoothGoals, { app: "ca" | "hh" | "tt" })
@@ -148,12 +147,11 @@ import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"
     onSave
   }) {
     const [open, setOpen] = useState(false);
-    if (!open) return /*#__PURE__*/_jsxDEV("button", {
+    if (!open) return /*#__PURE__*/React.createElement("button", {
       className: "note",
-      onClick: () => setOpen(true),
-      children: value ? `📝 ${value}` : "📝 Add note"
-    }, void 0, false);
-    return /*#__PURE__*/_jsxDEV("textarea", {
+      onClick: () => setOpen(true)
+    }, value ? `📝 ${value}` : "📝 Add note");
+    return /*#__PURE__*/React.createElement("textarea", {
       className: "notes",
       autoFocus: true,
       defaultValue: value,
@@ -164,7 +162,7 @@ import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"
         setOpen(false);
         if (v !== value) onSave(v);
       }
-    }, void 0, false);
+    });
   }
   function Summary({
     ev,
@@ -200,69 +198,20 @@ import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"
       aVal: sum(x => x.a * x.price),
       jVal: sum(x => x.j * x.price)
     };
-    return /*#__PURE__*/_jsxDEV("div", {
-      className: "sum",
-      children: [/*#__PURE__*/_jsxDEV("div", {
-        className: "cards",
-        children: [["Alison", T.aVal, `${T.a} made`], ["Jen", T.jVal, `${T.j} made`], ["Total made", T.val, `${T.made} of ${T.goal} goal · ${money(T.plan)} planned`]].map(([l, v, s]) => /*#__PURE__*/_jsxDEV("div", {
-          children: [/*#__PURE__*/_jsxDEV("span", {
-            children: l
-          }, void 0, false), /*#__PURE__*/_jsxDEV("b", {
-            children: money(v)
-          }, void 0, false), /*#__PURE__*/_jsxDEV("small", {
-            children: s
-          }, void 0, false)]
-        }, l, true))
-      }, void 0, false), /*#__PURE__*/_jsxDEV("div", {
-        className: "tbl",
-        children: /*#__PURE__*/_jsxDEV("table", {
-          children: [/*#__PURE__*/_jsxDEV("thead", {
-            children: /*#__PURE__*/_jsxDEV("tr", {
-              children: ["Product", "Owner", "Goal", "Made", "Left", "Price", "Planned value", "Made value"].map(h => /*#__PURE__*/_jsxDEV("th", {
-                children: h
-              }, h, false))
-            }, void 0, false)
-          }, void 0, false), /*#__PURE__*/_jsxDEV("tbody", {
-            children: lines.map(l => /*#__PURE__*/_jsxDEV("tr", {
-              className: l.goal && l.made >= l.goal ? "done" : "",
-              children: [/*#__PURE__*/_jsxDEV("td", {
-                children: l.name
-              }, void 0, false), /*#__PURE__*/_jsxDEV("td", {
-                children: OWNER_LABEL[l.owner]
-              }, void 0, false), /*#__PURE__*/_jsxDEV("td", {
-                children: l.goal || "—"
-              }, void 0, false), /*#__PURE__*/_jsxDEV("td", {
-                children: l.made
-              }, void 0, false), /*#__PURE__*/_jsxDEV("td", {
-                children: l.goal ? l.made >= l.goal ? "✓" : l.goal - l.made : "—"
-              }, void 0, false), /*#__PURE__*/_jsxDEV("td", {
-                children: l.price ? money(l.price) : "—"
-              }, void 0, false), /*#__PURE__*/_jsxDEV("td", {
-                children: l.price && l.goal ? money(l.goal * l.price) : "—"
-              }, void 0, false), /*#__PURE__*/_jsxDEV("td", {
-                children: l.price && l.made ? money(l.made * l.price) : "—"
-              }, void 0, false)]
-            }, l.k, true))
-          }, void 0, false), /*#__PURE__*/_jsxDEV("tfoot", {
-            children: /*#__PURE__*/_jsxDEV("tr", {
-              children: [/*#__PURE__*/_jsxDEV("td", {
-                children: "Total"
-              }, void 0, false), /*#__PURE__*/_jsxDEV("td", {}, void 0, false), /*#__PURE__*/_jsxDEV("td", {
-                children: T.goal
-              }, void 0, false), /*#__PURE__*/_jsxDEV("td", {
-                children: T.made
-              }, void 0, false), /*#__PURE__*/_jsxDEV("td", {
-                children: Math.max(0, T.goal - T.made)
-              }, void 0, false), /*#__PURE__*/_jsxDEV("td", {}, void 0, false), /*#__PURE__*/_jsxDEV("td", {
-                children: money(T.plan)
-              }, void 0, false), /*#__PURE__*/_jsxDEV("td", {
-                children: money(T.val)
-              }, void 0, false)]
-            }, void 0, true)
-          }, void 0, false)]
-        }, void 0, true)
-      }, void 0, false)]
-    }, void 0, true);
+    return /*#__PURE__*/React.createElement("div", {
+      className: "sum"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "cards"
+    }, [["Alison", T.aVal, `${T.a} made`], ["Jen", T.jVal, `${T.j} made`], ["Total made", T.val, `${T.made} of ${T.goal} goal · ${money(T.plan)} planned`]].map(([l, v, s]) => /*#__PURE__*/React.createElement("div", {
+      key: l
+    }, /*#__PURE__*/React.createElement("span", null, l), /*#__PURE__*/React.createElement("b", null, money(v)), /*#__PURE__*/React.createElement("small", null, s)))), /*#__PURE__*/React.createElement("div", {
+      className: "tbl"
+    }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, ["Product", "Owner", "Goal", "Made", "Left", "Price", "Planned value", "Made value"].map(h => /*#__PURE__*/React.createElement("th", {
+      key: h
+    }, h)))), /*#__PURE__*/React.createElement("tbody", null, lines.map(l => /*#__PURE__*/React.createElement("tr", {
+      key: l.k,
+      className: l.goal && l.made >= l.goal ? "done" : ""
+    }, /*#__PURE__*/React.createElement("td", null, l.name), /*#__PURE__*/React.createElement("td", null, OWNER_LABEL[l.owner]), /*#__PURE__*/React.createElement("td", null, l.goal || "—"), /*#__PURE__*/React.createElement("td", null, l.made), /*#__PURE__*/React.createElement("td", null, l.goal ? l.made >= l.goal ? "✓" : l.goal - l.made : "—"), /*#__PURE__*/React.createElement("td", null, l.price ? money(l.price) : "—"), /*#__PURE__*/React.createElement("td", null, l.price && l.goal ? money(l.goal * l.price) : "—"), /*#__PURE__*/React.createElement("td", null, l.price && l.made ? money(l.made * l.price) : "—")))), /*#__PURE__*/React.createElement("tfoot", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", null, "Total"), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, T.goal), /*#__PURE__*/React.createElement("td", null, T.made), /*#__PURE__*/React.createElement("td", null, Math.max(0, T.goal - T.made)), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, money(T.plan)), /*#__PURE__*/React.createElement("td", null, money(T.val)))))));
   }
   function BoothGoals({
     app
@@ -404,16 +353,12 @@ import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"
         }]
       }))) pickEv(id);
     }
-    const style = /*#__PURE__*/_jsxDEV("style", {
-      children: CSS
-    }, void 0, false);
-    if (!ev) return /*#__PURE__*/_jsxDEV("div", {
-      className: "bgz",
-      children: [style, /*#__PURE__*/_jsxDEV("p", {
-        className: "hint",
-        children: "No events yet."
-      }, void 0, false)]
-    }, void 0, true);
+    const style = /*#__PURE__*/React.createElement("style", null, CSS);
+    if (!ev) return /*#__PURE__*/React.createElement("div", {
+      className: "bgz"
+    }, style, /*#__PURE__*/React.createElement("p", {
+      className: "hint"
+    }, "No events yet."));
     const items = ev.items.filter(i => ownerOf(i) !== hide);
     const qq = q.trim().toLowerCase();
     const shown = !qq ? items : items.filter(i => [i.name, i.category, i.notes, OWNER_LABEL[ownerOf(i)], ...(i.sizes || []).map(s => s.label)].join(" ").toLowerCase().includes(qq));
@@ -457,442 +402,365 @@ import { jsxDEV as _jsxDEV, Fragment as _Fragment } from "react/jsx-dev-runtime"
           items: isNew ? [...x.items, item] : x.items.map(i => i.id === item.id ? item : i)
         }));
       };
-      return /*#__PURE__*/_jsxDEV("div", {
-        className: "form",
-        children: [e.isNew && /*#__PURE__*/_jsxDEV("div", {
-          style: {
-            fontWeight: 800,
-            marginBottom: 8
-          },
-          children: "New product"
-        }, void 0, false), /*#__PURE__*/_jsxDEV("div", {
-          className: "line",
-          children: [/*#__PURE__*/_jsxDEV("input", {
-            autoFocus: e.isNew,
-            value: e.name,
-            onChange: v => setEd({
-              ...e,
-              name: v.target.value
-            }),
-            placeholder: "Product name",
-            style: {
-              flex: 1,
-              minWidth: 160
-            }
-          }, void 0, false), /*#__PURE__*/_jsxDEV("input", {
-            value: e.category,
-            onChange: v => setEd({
-              ...e,
-              category: v.target.value
-            }),
-            placeholder: "Type, e.g. Crochet",
-            style: {
-              width: 150
-            }
-          }, void 0, false), /*#__PURE__*/_jsxDEV("select", {
-            value: ownerOf(e),
-            onChange: v => setEd({
-              ...e,
-              owner: v.target.value
-            }),
-            children: [/*#__PURE__*/_jsxDEV("option", {
-              value: "joint",
-              children: "Joint (both of us)"
-            }, void 0, false), /*#__PURE__*/_jsxDEV("option", {
-              value: "jen",
-              children: "Jen only"
-            }, void 0, false), /*#__PURE__*/_jsxDEV("option", {
-              value: "alison",
-              children: "Alison only"
-            }, void 0, false)]
-          }, void 0, true), !hasSizes && /*#__PURE__*/_jsxDEV("label", {
-            children: ["Total goal", /*#__PURE__*/_jsxDEV("input", {
-              type: "number",
-              min: "0",
-              value: e.goal || "",
-              placeholder: "0",
-              style: {
-                width: 80
-              },
-              onChange: v => setEd({
-                ...e,
-                goal: int0(v.target.value)
-              })
-            }, void 0, false)]
-          }, void 0, true), !hasSizes && /*#__PURE__*/_jsxDEV("label", {
-            children: ["Price $", /*#__PURE__*/_jsxDEV("input", {
-              type: "number",
-              min: "0",
-              step: "0.5",
-              value: e.price || "",
-              placeholder: "0",
-              style: {
-                width: 80
-              },
-              onChange: v => setEd({
-                ...e,
-                price: cents(v.target.value)
-              })
-            }, void 0, false)]
-          }, void 0, true)]
-        }, void 0, true), e.sizes.map((s, n) => /*#__PURE__*/_jsxDEV("div", {
-          className: "line",
-          children: [/*#__PURE__*/_jsxDEV("input", {
-            value: s.label,
-            onChange: v => setSz(n, {
-              label: v.target.value
-            }),
-            placeholder: "Size name",
-            style: {
-              width: 150
-            }
-          }, void 0, false), /*#__PURE__*/_jsxDEV("label", {
-            children: ["Goal", /*#__PURE__*/_jsxDEV("input", {
-              type: "number",
-              min: "0",
-              value: s.goal || "",
-              placeholder: "0",
-              style: {
-                width: 80
-              },
-              onChange: v => setSz(n, {
-                goal: int0(v.target.value)
-              })
-            }, void 0, false)]
-          }, void 0, true), /*#__PURE__*/_jsxDEV("label", {
-            children: ["Price $", /*#__PURE__*/_jsxDEV("input", {
-              type: "number",
-              min: "0",
-              step: "0.5",
-              value: s.price || "",
-              placeholder: "0",
-              style: {
-                width: 80
-              },
-              onChange: v => setSz(n, {
-                price: cents(v.target.value)
-              })
-            }, void 0, false)]
-          }, void 0, true), /*#__PURE__*/_jsxDEV("button", {
-            className: "lnk",
-            disabled: n === 0,
-            onClick: () => {
-              const a = [...e.sizes];
-              [a[n - 1], a[n]] = [a[n], a[n - 1]];
-              setEd({
-                ...e,
-                sizes: a
-              });
-            },
-            children: "↑"
-          }, void 0, false), /*#__PURE__*/_jsxDEV("button", {
-            className: "lnk",
-            disabled: n === e.sizes.length - 1,
-            onClick: () => {
-              const a = [...e.sizes];
-              [a[n + 1], a[n]] = [a[n], a[n + 1]];
-              setEd({
-                ...e,
-                sizes: a
-              });
-            },
-            children: "↓"
-          }, void 0, false), /*#__PURE__*/_jsxDEV("button", {
-            className: "lnk",
-            style: {
-              color: "var(--red)"
-            },
-            onClick: () => setEd({
-              ...e,
-              sizes: e.sizes.filter((z, m) => m !== n)
-            }),
-            children: "Remove size"
-          }, void 0, false)]
-        }, s.id, true)), /*#__PURE__*/_jsxDEV("button", {
-          className: "lnk",
-          onClick: () => setEd({
+      return /*#__PURE__*/React.createElement("div", {
+        className: "form"
+      }, e.isNew && /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontWeight: 800,
+          marginBottom: 8
+        }
+      }, "New product"), /*#__PURE__*/React.createElement("div", {
+        className: "line"
+      }, /*#__PURE__*/React.createElement("input", {
+        autoFocus: e.isNew,
+        value: e.name,
+        onChange: v => setEd({
+          ...e,
+          name: v.target.value
+        }),
+        placeholder: "Product name",
+        style: {
+          flex: 1,
+          minWidth: 160
+        }
+      }), /*#__PURE__*/React.createElement("input", {
+        value: e.category,
+        onChange: v => setEd({
+          ...e,
+          category: v.target.value
+        }),
+        placeholder: "Type, e.g. Crochet",
+        style: {
+          width: 150
+        }
+      }), /*#__PURE__*/React.createElement("select", {
+        value: ownerOf(e),
+        onChange: v => setEd({
+          ...e,
+          owner: v.target.value
+        })
+      }, /*#__PURE__*/React.createElement("option", {
+        value: "joint"
+      }, "Joint (both of us)"), /*#__PURE__*/React.createElement("option", {
+        value: "jen"
+      }, "Jen only"), /*#__PURE__*/React.createElement("option", {
+        value: "alison"
+      }, "Alison only")), !hasSizes && /*#__PURE__*/React.createElement("label", null, "Total goal", /*#__PURE__*/React.createElement("input", {
+        type: "number",
+        min: "0",
+        value: e.goal || "",
+        placeholder: "0",
+        style: {
+          width: 80
+        },
+        onChange: v => setEd({
+          ...e,
+          goal: int0(v.target.value)
+        })
+      })), !hasSizes && /*#__PURE__*/React.createElement("label", null, "Price $", /*#__PURE__*/React.createElement("input", {
+        type: "number",
+        min: "0",
+        step: "0.5",
+        value: e.price || "",
+        placeholder: "0",
+        style: {
+          width: 80
+        },
+        onChange: v => setEd({
+          ...e,
+          price: cents(v.target.value)
+        })
+      }))), e.sizes.map((s, n) => /*#__PURE__*/React.createElement("div", {
+        className: "line",
+        key: s.id
+      }, /*#__PURE__*/React.createElement("input", {
+        value: s.label,
+        onChange: v => setSz(n, {
+          label: v.target.value
+        }),
+        placeholder: "Size name",
+        style: {
+          width: 150
+        }
+      }), /*#__PURE__*/React.createElement("label", null, "Goal", /*#__PURE__*/React.createElement("input", {
+        type: "number",
+        min: "0",
+        value: s.goal || "",
+        placeholder: "0",
+        style: {
+          width: 80
+        },
+        onChange: v => setSz(n, {
+          goal: int0(v.target.value)
+        })
+      })), /*#__PURE__*/React.createElement("label", null, "Price $", /*#__PURE__*/React.createElement("input", {
+        type: "number",
+        min: "0",
+        step: "0.5",
+        value: s.price || "",
+        placeholder: "0",
+        style: {
+          width: 80
+        },
+        onChange: v => setSz(n, {
+          price: cents(v.target.value)
+        })
+      })), /*#__PURE__*/React.createElement("button", {
+        className: "lnk",
+        disabled: n === 0,
+        onClick: () => {
+          const a = [...e.sizes];
+          [a[n - 1], a[n]] = [a[n], a[n - 1]];
+          setEd({
             ...e,
-            sizes: [...e.sizes, {
-              id: "size-" + rid(),
-              label: "",
-              goal: 0
-            }]
-          }),
-          children: hasSizes ? "+ Add size" : "+ Split into sizes (optional)"
-        }, void 0, false), /*#__PURE__*/_jsxDEV("div", {
-          className: "line",
-          style: {
-            marginTop: 8,
-            marginBottom: 0
-          },
-          children: [/*#__PURE__*/_jsxDEV("button", {
-            className: "btn pri",
-            disabled: !e.name.trim() || e.sizes.some(s => !s.label.trim()),
-            onClick: save,
-            children: "Save"
-          }, void 0, false), /*#__PURE__*/_jsxDEV("button", {
-            className: "lnk",
-            onClick: () => setEd(null),
-            children: "Cancel"
-          }, void 0, false)]
-        }, void 0, true)]
-      }, void 0, true);
+            sizes: a
+          });
+        }
+      }, "↑"), /*#__PURE__*/React.createElement("button", {
+        className: "lnk",
+        disabled: n === e.sizes.length - 1,
+        onClick: () => {
+          const a = [...e.sizes];
+          [a[n + 1], a[n]] = [a[n], a[n + 1]];
+          setEd({
+            ...e,
+            sizes: a
+          });
+        }
+      }, "↓"), /*#__PURE__*/React.createElement("button", {
+        className: "lnk",
+        style: {
+          color: "var(--red)"
+        },
+        onClick: () => setEd({
+          ...e,
+          sizes: e.sizes.filter((z, m) => m !== n)
+        })
+      }, "Remove size"))), /*#__PURE__*/React.createElement("button", {
+        className: "lnk",
+        onClick: () => setEd({
+          ...e,
+          sizes: [...e.sizes, {
+            id: "size-" + rid(),
+            label: "",
+            goal: 0
+          }]
+        })
+      }, hasSizes ? "+ Add size" : "+ Split into sizes (optional)"), /*#__PURE__*/React.createElement("div", {
+        className: "line",
+        style: {
+          marginTop: 8,
+          marginBottom: 0
+        }
+      }, /*#__PURE__*/React.createElement("button", {
+        className: "btn pri",
+        disabled: !e.name.trim() || e.sizes.some(s => !s.label.trim()),
+        onClick: save
+      }, "Save"), /*#__PURE__*/React.createElement("button", {
+        className: "lnk",
+        onClick: () => setEd(null)
+      }, "Cancel")));
     };
-    const counter = (who, name, k, n, can) => /*#__PURE__*/_jsxDEV("div", {
+    const counter = (who, name, k, n, can) => /*#__PURE__*/React.createElement("div", {
       className: "cnt",
-      children: [/*#__PURE__*/_jsxDEV("span", {
-        children: name
-      }, void 0, false), /*#__PURE__*/_jsxDEV("button", {
-        disabled: !can,
-        title: can ? "" : `${name} counts in her own app`,
-        onClick: () => bump(who, k, n - 1),
-        children: "−"
-      }, void 0, false), /*#__PURE__*/_jsxDEV("b", {
-        children: n
-      }, void 0, false), /*#__PURE__*/_jsxDEV("button", {
-        disabled: !can,
-        title: can ? "" : `${name} counts in her own app`,
-        onClick: () => bump(who, k, n + 1),
-        children: "+"
-      }, void 0, false)]
-    }, who, true);
+      key: who
+    }, /*#__PURE__*/React.createElement("span", null, name), /*#__PURE__*/React.createElement("button", {
+      disabled: !can,
+      title: can ? "" : `${name} counts in her own app`,
+      onClick: () => bump(who, k, n - 1)
+    }, "−"), /*#__PURE__*/React.createElement("b", null, n), /*#__PURE__*/React.createElement("button", {
+      disabled: !can,
+      title: can ? "" : `${name} counts in her own app`,
+      onClick: () => bump(who, k, n + 1)
+    }, "+"));
     const tile = i => {
       const own = ownerOf(i);
-      if (ed && !ed.isNew && ed.id === i.id) return /*#__PURE__*/_jsxDEV("div", {
+      if (ed && !ed.isNew && ed.id === i.id) return /*#__PURE__*/React.createElement("div", {
         className: "wide",
-        children: editForm()
-      }, i.id, false);
-      return /*#__PURE__*/_jsxDEV("div", {
+        key: i.id
+      }, editForm());
+      return /*#__PURE__*/React.createElement("div", {
         className: "tile " + own,
-        children: [/*#__PURE__*/_jsxDEV("div", {
-          className: "th",
-          children: [/*#__PURE__*/_jsxDEV("div", {
-            children: [/*#__PURE__*/_jsxDEV("b", {
-              children: i.name
-            }, void 0, false), /*#__PURE__*/_jsxDEV("span", {
-              className: "own " + own,
-              children: OWNER_LABEL[own]
-            }, void 0, false)]
-          }, void 0, true), /*#__PURE__*/_jsxDEV("button", {
-            className: "ico",
-            title: "Edit",
-            onClick: () => setEd(JSON.parse(JSON.stringify({
-              ...i,
-              category: i.category || "",
-              goal: +i.goal || 0,
-              price: +i.price || 0,
-              sizes: i.sizes || []
-            }))),
-            children: "✎"
-          }, void 0, false), /*#__PURE__*/_jsxDEV("button", {
-            className: "ico",
-            title: "Delete",
-            onClick: () => {
-              if (window.confirm(`Remove ${i.name} from the goals?`)) saveEv(x => ({
-                ...x,
-                items: x.items.filter(it => it.id !== i.id)
-              }));
-            },
-            children: "🗑"
-          }, void 0, false)]
-        }, void 0, true), rows(i).map((s, n) => {
-          const k = key(ev.id, i.id, s.id),
-            j = jen[k] || 0,
-            a = ali[k] || 0,
-            made = j + a,
-            goal = +s.goal || 0,
-            done = goal && made >= goal;
-          const field = (name, val, ph, step) => /*#__PURE__*/_jsxDEV("input", {
-            type: "number",
-            min: "0",
-            step: step || 1,
-            defaultValue: val || "",
-            placeholder: ph,
-            onKeyDown: e => {
-              if (e.key === "Enter") e.target.blur();
-            },
-            onBlur: e => {
-              const v = name === "price" ? cents(e.target.value) : int0(e.target.value);
-              if (v === (+val || 0)) return;
-              updItem(i.id, it => s.whole ? {
-                ...it,
-                [name]: v
-              } : {
-                ...it,
-                sizes: it.sizes.map(z => z.id === s.id ? {
-                  ...z,
-                  [name]: v
-                } : z)
-              });
-            }
-          }, k + name + val, false);
-          return /*#__PURE__*/_jsxDEV("div", {
-            className: "row" + (n ? "" : " first"),
-            children: [!s.whole && /*#__PURE__*/_jsxDEV("div", {
-              className: "size",
-              children: s.label
-            }, void 0, false), /*#__PURE__*/_jsxDEV("div", {
-              className: "nums",
-              children: [/*#__PURE__*/_jsxDEV("label", {
-                children: ["Goal", field("goal", goal, "0")]
-              }, void 0, true), /*#__PURE__*/_jsxDEV("label", {
-                children: ["Price", field("price", s.price, "$", 0.5)]
-              }, void 0, true), /*#__PURE__*/_jsxDEV("div", {
-                children: [/*#__PURE__*/_jsxDEV("span", {
-                  children: "Made"
-                }, void 0, false), /*#__PURE__*/_jsxDEV("b", {
-                  children: made
-                }, void 0, false)]
-              }, void 0, true), /*#__PURE__*/_jsxDEV("div", {
-                className: done ? "ok" : "",
-                children: [/*#__PURE__*/_jsxDEV("span", {
-                  children: "Left"
-                }, void 0, false), /*#__PURE__*/_jsxDEV("b", {
-                  children: goal ? done ? "✓" : goal - made : "—"
-                }, void 0, false)]
-              }, void 0, true)]
-            }, void 0, true), /*#__PURE__*/_jsxDEV("div", {
-              className: "prog",
-              children: /*#__PURE__*/_jsxDEV("div", {
-                style: {
-                  width: `${goal ? Math.min(100, made / goal * 100) : 0}%`
-                }
-              }, void 0, false)
-            }, void 0, false), own !== "jen" && counter("ali", "Alison", k, a, canAli), own !== "alison" && counter("jen", "Jen", k, j, canJen), +s.price > 0 && goal > 0 && /*#__PURE__*/_jsxDEV("div", {
-              className: "val",
-              children: ["Goal value ", money(goal * s.price)]
-            }, void 0, true)]
-          }, s.id, true);
-        }), /*#__PURE__*/_jsxDEV(Note, {
-          value: i.notes || "",
-          onSave: v => updItem(i.id, it => ({
-            ...it,
-            notes: v
-          }))
-        }, void 0, false), /*#__PURE__*/_jsxDEV("div", {
-          className: "swap",
-          children: [["joint", "Joint"], ["jen", "Switch to Jen only"], ["alison", "Switch to Alison only"]].filter(([o]) => o !== own).map(([o, l]) => /*#__PURE__*/_jsxDEV("button", {
-            onClick: async () => {
-              if ((await updItem(i.id, it => ({
-                ...it,
-                owner: o
-              }))) && o === hide) toast(`${i.name} moved to ${o === "jen" ? "Jen's" : "Alison's"} app.`);
-            },
-            children: l
-          }, o, false))
-        }, void 0, false)]
-      }, i.id, true);
-    };
-    return /*#__PURE__*/_jsxDEV("div", {
-      className: "bgz",
-      children: [style, /*#__PURE__*/_jsxDEV("h2", {
-        children: "🎯 Booth Goals"
-      }, void 0, false), /*#__PURE__*/_jsxDEV("div", {
-        className: "bar",
-        children: [/*#__PURE__*/_jsxDEV("select", {
-          value: ev.id,
-          onChange: e => pickEv(e.target.value),
-          children: g.events.map(e => /*#__PURE__*/_jsxDEV("option", {
-            value: e.id,
-            children: e.name
-          }, e.id, false))
-        }, void 0, false), newEv === null ? /*#__PURE__*/_jsxDEV("button", {
-          className: "btn",
-          onClick: () => setNewEv(""),
-          children: "+ Event"
-        }, void 0, false) : /*#__PURE__*/_jsxDEV(_Fragment, {
-          children: [/*#__PURE__*/_jsxDEV("input", {
-            autoFocus: true,
-            value: newEv,
-            onChange: e => setNewEv(e.target.value),
-            placeholder: "Event name",
-            onKeyDown: e => {
-              if (e.key === "Enter") addEvent();
-              if (e.key === "Escape") setNewEv(null);
-            }
-          }, void 0, false), /*#__PURE__*/_jsxDEV("button", {
-            className: "btn pri",
-            disabled: !newEv.trim(),
-            onClick: addEvent,
-            children: "Add"
-          }, void 0, false), /*#__PURE__*/_jsxDEV("button", {
-            className: "lnk",
-            onClick: () => setNewEv(null),
-            children: "Cancel"
-          }, void 0, false)]
-        }, void 0, true), /*#__PURE__*/_jsxDEV("button", {
-          className: "btn pri",
-          onClick: () => setEd({
-            isNew: true,
-            id: "item-" + rid(),
-            name: "",
-            category: "Crochet",
-            owner: "joint",
-            goal: 0,
-            price: 0,
-            sizes: []
-          }),
-          children: "+ Add product"
-        }, void 0, false), /*#__PURE__*/_jsxDEV("button", {
-          className: "btn",
-          onClick: load,
-          children: "↻ Refresh"
-        }, void 0, false)]
-      }, void 0, true), /*#__PURE__*/_jsxDEV("div", {
-        className: "bar",
-        children: /*#__PURE__*/_jsxDEV("input", {
-          className: "search",
-          type: "search",
-          value: q,
-          onChange: e => setQ(e.target.value),
-          placeholder: "🔍 Search products, notes…"
-        }, void 0, false)
-      }, void 0, false), ed && ed.isNew && /*#__PURE__*/_jsxDEV("div", {
-        className: "wide",
-        style: {
-          marginBottom: 12
-        },
-        children: editForm()
-      }, void 0, false), /*#__PURE__*/_jsxDEV("p", {
-        className: "hint",
-        children: "Tap + or − to count what you've made. Jen counts in Hen House, Alison counts in Timber & Twine, and all three apps share the same list."
-      }, void 0, false), err && /*#__PURE__*/_jsxDEV("p", {
-        className: "err",
-        children: err
-      }, void 0, false), /*#__PURE__*/_jsxDEV(Summary, {
-        ev: ev,
-        items: items,
-        jen: jen,
-        ali: ali
-      }, void 0, false), items.length > 1 && /*#__PURE__*/_jsxDEV("div", {
-        className: "sort",
-        children: ["Sort:", SORTS.map(([v, l]) => /*#__PURE__*/_jsxDEV("button", {
-          className: sortBy === v ? "on" : "",
-          onClick: () => {
-            setSortBy(v);
-            LS.set("sort_" + app, v);
+        key: i.id
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "th"
+      }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("b", null, i.name), /*#__PURE__*/React.createElement("span", {
+        className: "own " + own
+      }, OWNER_LABEL[own])), /*#__PURE__*/React.createElement("button", {
+        className: "ico",
+        title: "Edit",
+        onClick: () => setEd(JSON.parse(JSON.stringify({
+          ...i,
+          category: i.category || "",
+          goal: +i.goal || 0,
+          price: +i.price || 0,
+          sizes: i.sizes || []
+        })))
+      }, "✎"), /*#__PURE__*/React.createElement("button", {
+        className: "ico",
+        title: "Delete",
+        onClick: () => {
+          if (window.confirm(`Remove ${i.name} from the goals?`)) saveEv(x => ({
+            ...x,
+            items: x.items.filter(it => it.id !== i.id)
+          }));
+        }
+      }, "🗑")), rows(i).map((s, n) => {
+        const k = key(ev.id, i.id, s.id),
+          j = jen[k] || 0,
+          a = ali[k] || 0,
+          made = j + a,
+          goal = +s.goal || 0,
+          done = goal && made >= goal;
+        const field = (name, val, ph, step) => /*#__PURE__*/React.createElement("input", {
+          key: k + name + val,
+          type: "number",
+          min: "0",
+          step: step || 1,
+          defaultValue: val || "",
+          placeholder: ph,
+          onKeyDown: e => {
+            if (e.key === "Enter") e.target.blur();
           },
-          children: l
-        }, v, false))]
-      }, void 0, true), qq && !shown.length && /*#__PURE__*/_jsxDEV("p", {
-        className: "hint",
-        children: ["No products match “", q, "”."]
-      }, void 0, true), !items.length && /*#__PURE__*/_jsxDEV("p", {
-        className: "hint",
-        children: "No products yet. Tap + Add product to start."
-      }, void 0, false), cats.map(c => /*#__PURE__*/_jsxDEV("div", {
-        children: [/*#__PURE__*/_jsxDEV("div", {
-          className: "cat",
-          children: c
-        }, void 0, false), /*#__PURE__*/_jsxDEV("div", {
-          className: "tiles",
-          children: sorted.filter(i => (i.category || "Other") === c).map(tile)
-        }, void 0, false)]
-      }, c, true)), msg && /*#__PURE__*/_jsxDEV("div", {
-        className: "toast",
-        children: msg
-      }, void 0, false)]
-    }, void 0, true);
+          onBlur: e => {
+            const v = name === "price" ? cents(e.target.value) : int0(e.target.value);
+            if (v === (+val || 0)) return;
+            updItem(i.id, it => s.whole ? {
+              ...it,
+              [name]: v
+            } : {
+              ...it,
+              sizes: it.sizes.map(z => z.id === s.id ? {
+                ...z,
+                [name]: v
+              } : z)
+            });
+          }
+        });
+        return /*#__PURE__*/React.createElement("div", {
+          className: "row" + (n ? "" : " first"),
+          key: s.id
+        }, !s.whole && /*#__PURE__*/React.createElement("div", {
+          className: "size"
+        }, s.label), /*#__PURE__*/React.createElement("div", {
+          className: "nums"
+        }, /*#__PURE__*/React.createElement("label", null, "Goal", field("goal", goal, "0")), /*#__PURE__*/React.createElement("label", null, "Price", field("price", s.price, "$", 0.5)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Made"), /*#__PURE__*/React.createElement("b", null, made)), /*#__PURE__*/React.createElement("div", {
+          className: done ? "ok" : ""
+        }, /*#__PURE__*/React.createElement("span", null, "Left"), /*#__PURE__*/React.createElement("b", null, goal ? done ? "✓" : goal - made : "—"))), /*#__PURE__*/React.createElement("div", {
+          className: "prog"
+        }, /*#__PURE__*/React.createElement("div", {
+          style: {
+            width: `${goal ? Math.min(100, made / goal * 100) : 0}%`
+          }
+        })), own !== "jen" && counter("ali", "Alison", k, a, canAli), own !== "alison" && counter("jen", "Jen", k, j, canJen), +s.price > 0 && goal > 0 && /*#__PURE__*/React.createElement("div", {
+          className: "val"
+        }, "Goal value ", money(goal * s.price)));
+      }), /*#__PURE__*/React.createElement(Note, {
+        value: i.notes || "",
+        onSave: v => updItem(i.id, it => ({
+          ...it,
+          notes: v
+        }))
+      }), /*#__PURE__*/React.createElement("div", {
+        className: "swap"
+      }, [["joint", "Joint"], ["jen", "Switch to Jen only"], ["alison", "Switch to Alison only"]].filter(([o]) => o !== own).map(([o, l]) => /*#__PURE__*/React.createElement("button", {
+        key: o,
+        onClick: async () => {
+          if ((await updItem(i.id, it => ({
+            ...it,
+            owner: o
+          }))) && o === hide) toast(`${i.name} moved to ${o === "jen" ? "Jen's" : "Alison's"} app.`);
+        }
+      }, l))));
+    };
+    return /*#__PURE__*/React.createElement("div", {
+      className: "bgz"
+    }, style, /*#__PURE__*/React.createElement("h2", null, "🎯 Booth Goals"), /*#__PURE__*/React.createElement("div", {
+      className: "bar"
+    }, /*#__PURE__*/React.createElement("select", {
+      value: ev.id,
+      onChange: e => pickEv(e.target.value)
+    }, g.events.map(e => /*#__PURE__*/React.createElement("option", {
+      key: e.id,
+      value: e.id
+    }, e.name))), newEv === null ? /*#__PURE__*/React.createElement("button", {
+      className: "btn",
+      onClick: () => setNewEv("")
+    }, "+ Event") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("input", {
+      autoFocus: true,
+      value: newEv,
+      onChange: e => setNewEv(e.target.value),
+      placeholder: "Event name",
+      onKeyDown: e => {
+        if (e.key === "Enter") addEvent();
+        if (e.key === "Escape") setNewEv(null);
+      }
+    }), /*#__PURE__*/React.createElement("button", {
+      className: "btn pri",
+      disabled: !newEv.trim(),
+      onClick: addEvent
+    }, "Add"), /*#__PURE__*/React.createElement("button", {
+      className: "lnk",
+      onClick: () => setNewEv(null)
+    }, "Cancel")), /*#__PURE__*/React.createElement("button", {
+      className: "btn pri",
+      onClick: () => setEd({
+        isNew: true,
+        id: "item-" + rid(),
+        name: "",
+        category: "Crochet",
+        owner: "joint",
+        goal: 0,
+        price: 0,
+        sizes: []
+      })
+    }, "+ Add product"), /*#__PURE__*/React.createElement("button", {
+      className: "btn",
+      onClick: load
+    }, "↻ Refresh")), /*#__PURE__*/React.createElement("div", {
+      className: "bar"
+    }, /*#__PURE__*/React.createElement("input", {
+      className: "search",
+      type: "search",
+      value: q,
+      onChange: e => setQ(e.target.value),
+      placeholder: "🔍 Search products, notes…"
+    })), ed && ed.isNew && /*#__PURE__*/React.createElement("div", {
+      className: "wide",
+      style: {
+        marginBottom: 12
+      }
+    }, editForm()), /*#__PURE__*/React.createElement("p", {
+      className: "hint"
+    }, "Tap + or − to count what you've made. Jen counts in Hen House, Alison counts in Timber & Twine, and all three apps share the same list."), err && /*#__PURE__*/React.createElement("p", {
+      className: "err"
+    }, err), /*#__PURE__*/React.createElement(Summary, {
+      ev: ev,
+      items: items,
+      jen: jen,
+      ali: ali
+    }), items.length > 1 && /*#__PURE__*/React.createElement("div", {
+      className: "sort"
+    }, "Sort:", SORTS.map(([v, l]) => /*#__PURE__*/React.createElement("button", {
+      key: v,
+      className: sortBy === v ? "on" : "",
+      onClick: () => {
+        setSortBy(v);
+        LS.set("sort_" + app, v);
+      }
+    }, l))), qq && !shown.length && /*#__PURE__*/React.createElement("p", {
+      className: "hint"
+    }, "No products match “", q, "”."), !items.length && /*#__PURE__*/React.createElement("p", {
+      className: "hint"
+    }, "No products yet. Tap + Add product to start."), cats.map(c => /*#__PURE__*/React.createElement("div", {
+      key: c
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "cat"
+    }, c), /*#__PURE__*/React.createElement("div", {
+      className: "tiles"
+    }, sorted.filter(i => (i.category || "Other") === c).map(tile)))), msg && /*#__PURE__*/React.createElement("div", {
+      className: "toast"
+    }, msg));
   }
   window.BoothGoals = BoothGoals;
 })();
