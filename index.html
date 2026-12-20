@@ -1435,6 +1435,38 @@ const CA_DEFAULT = { events: [{ id: "mcff-2027", name: "Mower County Free Fair (
 ] }] };
 // A product with no sizes is one line with its own total goal (count key "event|item|_").
 const caRows = i => (i.sizes && i.sizes.length ? i.sizes : [{ id: "_", label: "", goal: +i.goal || 0, price: +i.price || 0, whole: true }]);
+const caOwner = i => (i.owner === "jen" || i.owner === "alison" ? i.owner : "joint");
+const CA_OWNER_LBL = { joint: "Joint", jen: "Jen only", alison: "Alison only" };
+function GoalsSummary({ ev, mine, jen }) {
+  const lines = [];
+  ev.items.forEach(i => caRows(i).forEach(s => { const k = `${ev.id}|${i.id}|${s.id}`;
+    lines.push({ k, name: i.name + (s.whole ? "" : ` – ${s.label}`), owner: caOwner(i), goal: +s.goal || 0, made: (mine[k] || 0) + (jen[k] || 0), price: +s.price || 0 }); }));
+  if (!lines.length) return null;
+  const tot = o => { const l = o ? lines.filter(x => x.owner === o) : lines;
+    return { goal: l.reduce((a, x) => a + x.goal, 0), made: l.reduce((a, x) => a + x.made, 0), plan: l.reduce((a, x) => a + x.goal * x.price, 0), madeVal: l.reduce((a, x) => a + Math.min(x.made, x.goal || x.made) * x.price, 0) }; };
+  const all = tot(); const groups = [["joint", "Joint"], ["alison", "Alison's own"]].filter(([o]) => lines.some(x => x.owner === o));
+  const th = { textAlign: "left", fontSize: 11, textTransform: "uppercase", color: "var(--ink-soft)", padding: "4px 6px", borderBottom: "1.5px solid var(--cream-2)" };
+  const td = { padding: "5px 6px", borderBottom: "1px solid var(--cream-2)", fontSize: 14 };
+  return (
+    <div style={{ background: "#fff", border: "1px solid var(--cream-2)", borderRadius: 12, padding: "12px 14px", marginBottom: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10 }}>
+        {[["Joint + Alison's", all], ...groups.map(([o, l]) => [l, tot(o)])].map(([l, t]) => (
+          <div key={l} style={{ background: "var(--cream)", borderRadius: 10, padding: "10px 12px" }}>
+            <div style={{ fontSize: 12, color: "var(--ink-soft)" }}>{l}</div>
+            <div style={{ fontSize: 22, fontWeight: 700 }}>{formatMoney(t.plan)}</div>
+            <div style={{ fontSize: 12, color: "var(--ink-soft)" }}>{t.made} made of {t.goal} · {Math.max(0, t.goal - t.made)} left · {formatMoney(t.madeVal)} made so far</div>
+          </div>))}
+      </div>
+      <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", marginTop: 10 }}>
+        <thead><tr>{["Product", "Owner", "Goal", "Made", "Left", "Price", "Planned value"].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+        <tbody>{lines.map(l => { const done = l.goal && l.made >= l.goal; const c = { ...td, color: done ? "var(--forest)" : "var(--ink)" };
+          return <tr key={l.k}><td style={c}>{l.name}</td><td style={c}>{CA_OWNER_LBL[l.owner]}</td><td style={c}>{l.goal || "—"}</td><td style={c}>{l.made}</td>
+            <td style={c}>{l.goal ? (done ? "✓" : l.goal - l.made) : "—"}</td><td style={c}>{l.price ? formatMoney(l.price) : "—"}</td><td style={c}>{l.price && l.goal ? formatMoney(l.goal * l.price) : "—"}</td></tr>; })}</tbody>
+        <tfoot><tr>{["Total", "", all.goal, all.made, Math.max(0, all.goal - all.made), "", formatMoney(all.plan)].map((v, n) => <td key={n} style={{ ...td, fontWeight: 700, borderTop: "1.5px solid var(--cream-2)" }}>{v}</td>)}</tr></tfoot>
+      </table></div>
+    </div>
+  );
+}
 function GoalsPanel() {
   const [goals, setGoals] = useState(null);
   const [mine, setMine] = useState({});
@@ -1479,7 +1511,9 @@ function GoalsPanel() {
   const setRowField = (i, s, field, v) => updItem(i.id, it => (s.whole ? { ...it, [field]: v } : { ...it, sizes: it.sizes.map(z => (z.id === s.id ? { ...z, [field]: v } : z)) }));
 
   if (!ev) return <div className="panel"><p>No events yet.</p></div>;
-  const cats = [...new Set(ev.items.map(i => i.category || "Other"))];
+  // Timber & Twine shows joint products and Alison's own; Jen's own products stay in Hen House.
+  const evV = { ...ev, items: ev.items.filter(i => caOwner(i) !== "jen") };
+  const cats = [...new Set(evV.items.map(i => i.category || "Other"))];
   const step = { width: 40, height: 40, borderRadius: 10, border: "1.5px solid var(--forest)", background: "#fff", color: "var(--forest)", fontSize: 22, fontWeight: 700, cursor: "pointer" };
   const inp = { padding: "8px 10px", borderRadius: 8, fontSize: 15, border: "1px solid #d8cdb8" };
   const lnk = { background: "none", border: "none", color: "var(--ink-soft)", textDecoration: "underline", cursor: "pointer", fontSize: 13, padding: "2px 4px" };
@@ -1499,6 +1533,9 @@ function GoalsPanel() {
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8, alignItems: "center" }}>
           <input autoFocus={ed.isNew} value={ed.name} onChange={e => setEd({ ...ed, name: e.target.value })} placeholder="Product, e.g. Pig" style={{ ...inp, flex: 1, minWidth: 160 }} />
           <input value={ed.category} onChange={e => setEd({ ...ed, category: e.target.value })} placeholder="Type, e.g. Crochet" style={{ ...inp, width: 150 }} />
+          <select value={caOwner(ed)} onChange={e => setEd({ ...ed, owner: e.target.value })} style={inp}>
+            {[["joint", "Joint (both of us)"], ["alison", "Alison only"], ["jen", "Jen only"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
           {!hasSizes && <>
             <label style={stat}>Total goal<input type="number" min="0" value={ed.goal || ""} placeholder="0" onChange={e => setEd({ ...ed, goal: Math.max(0, Math.floor(+e.target.value || 0)) })} style={{ ...inp, width: 90 }} /></label>
             <label style={stat}>Sale price<input type="number" min="0" step="0.5" value={ed.price || ""} placeholder="$0" onChange={e => setEd({ ...ed, price: Math.max(0, +e.target.value || 0) })} style={{ ...inp, width: 90 }} /></label></>}
@@ -1537,21 +1574,23 @@ function GoalsPanel() {
         <select value={ev.id} onChange={e => setEvId(e.target.value)} style={inp}>
           {goals.events.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
         </select>
-        <button className="btn btn-primary btn-sm" onClick={() => setEd({ isNew: true, id: "item-" + Math.random().toString(36).slice(2, 8), name: "", category: "Crochet", goal: 0, price: 0, sizes: [] })}>+ Add product</button>
+        <button className="btn btn-primary btn-sm" onClick={() => setEd({ isNew: true, id: "item-" + Math.random().toString(36).slice(2, 8), name: "", category: "Crochet", owner: "joint", goal: 0, price: 0, sizes: [] })}>+ Add product</button>
         <button className="btn btn-outline btn-sm" onClick={load}>↻ Refresh</button>
       </div>
       <p style={{ color: "var(--ink-soft)", fontSize: 13.5, marginTop: 0 }}>Tap + or − to count what you've made. Jen counts hers in Hen House. Products, goals, prices and notes edited here also update Jen's apps.</p>
       {err && <p style={{ color: "#a33", fontSize: 13.5 }}>{err}</p>}
       {ed && ed.isNew && <div style={{ ...card, border: "2px solid var(--forest)" }}>{editForm()}</div>}
-      {!ev.items.length && !ed && <p style={{ color: "var(--ink-soft)" }}>No products yet. Tap + Add product.</p>}
+      <GoalsSummary ev={evV} mine={mine} jen={jen} />
+      {!evV.items.length && !ed && <p style={{ color: "var(--ink-soft)" }}>No products yet. Tap + Add product.</p>}
       {cats.map(c => (
         <div key={c}>
           <h3 style={{ margin: "16px 0 8px", color: "var(--forest)" }}>{c}</h3>
-          {ev.items.filter(i => (i.category || "Other") === c).map(i => (
+          {evV.items.filter(i => (i.category || "Other") === c).map(i => (
             <div key={i.id} style={card}>
               {ed && !ed.isNew && ed.id === i.id ? editForm() : <>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                  <span style={{ fontWeight: 700, fontSize: 16 }}>{i.name}</span>
+                  <span style={{ fontWeight: 700, fontSize: 16 }}>{i.name}
+                    <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10, marginLeft: 8, background: caOwner(i) === "alison" ? "#f6e4ea" : "var(--cream-2)", color: caOwner(i) === "alison" ? "#9b4a63" : "var(--ink-soft)" }}>{CA_OWNER_LBL[caOwner(i)]}</span></span>
                   <button className="btn btn-outline btn-sm" onClick={() => setEd(JSON.parse(JSON.stringify({ ...i, category: i.category || "", goal: +i.goal || 0, price: +i.price || 0, sizes: i.sizes || [] })))}>✎ Edit</button>
                 </div>
                 {caRows(i).map(s => {
@@ -1571,7 +1610,7 @@ function GoalsPanel() {
                       <div style={{ display: "flex", gap: 20, marginTop: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
                         <label style={stat}>Total goal{num(goal, v => { v = Math.max(0, Math.floor(+v || 0)); if (v !== goal) setRowField(i, s, "goal", v); }, "0")}</label>
                         <label style={stat}>Sale price{num(+s.price || 0, v => { v = Math.max(0, Math.round((+v || 0) * 100) / 100); if (v !== (+s.price || 0)) setRowField(i, s, "price", v); }, "$0", 0.5)}</label>
-                        <div style={stat}>Jen<b style={big}>{j}</b></div>
+                        {caOwner(i) === "joint" && <div style={stat}>Jen<b style={big}>{j}</b></div>}
                         <div style={stat}>Made<b style={big}>{made}</b></div>
                         <div style={stat}>Remaining<b style={{ ...big, color: goal && made >= goal ? "var(--forest)" : "var(--ink)" }}>{goal ? (made >= goal ? "Done ✓" : goal - made) : "—"}</b></div>
                         {+s.price > 0 && goal > 0 && <div style={stat}>Goal value<b style={big}>{formatMoney(goal * s.price)}</b></div>}
