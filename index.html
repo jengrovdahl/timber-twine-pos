@@ -1480,6 +1480,7 @@ function GoalsPanel() {
   const [evId, setEvId] = useState(null);
   const [err, setErr] = useState("");
   const [ed, setEd] = useState(null);
+  const [newEv, setNewEv] = useState(null);
   const KV = `${HH_API}/kv?key=hhc_ca_goals`;
   const load = useCallback(async () => {
     const msgs = [];
@@ -1504,11 +1505,12 @@ function GoalsPanel() {
   const ev = goals.events.find(e => e.id === evId) || goals.events[0];
 
   // The product list is shared and kept in Hen House's DB. Re-read it right before saving so nobody's edit is lost.
-  async function saveEv(fn) {
+  async function saveEv(fn) { return saveAll(b => ({ ...b, events: b.events.map(e => (e.id === ev.id ? fn(e) : e)) })); }
+  async function saveAll(fn) {
     try {
       const r = await fetch(KV); if (!r.ok) throw 0;
       const cur = (await r.json()).data; const base = cur && cur.events ? cur : goals;
-      const next = { ...base, events: base.events.map(e => (e.id === ev.id ? fn(e) : e)) };
+      const next = fn(base);
       const w = await fetch(KV, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: next }) });
       if (!w.ok) throw 0; setGoals(next); setErr("");
     } catch (e) { setErr("Couldn't save. Check signal and try again."); }
@@ -1580,6 +1582,11 @@ function GoalsPanel() {
         <select value={ev.id} onChange={e => setEvId(e.target.value)} style={inp}>
           {goals.events.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
         </select>
+        {newEv === null ? <button className="btn btn-outline btn-sm" onClick={() => setNewEv("")}>+ Event</button> : <>
+          <input autoFocus value={newEv} onChange={e => setNewEv(e.target.value)} placeholder="Event name" style={inp}
+            onKeyDown={e => { if (e.key === "Enter" && newEv.trim()) e.currentTarget.nextSibling.click(); if (e.key === "Escape") setNewEv(null); }} />
+          <button className="btn btn-primary btn-sm" disabled={!newEv.trim()} onClick={async () => { const name = newEv.trim(), id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 6); setNewEv(null); await saveAll(b => ({ ...b, events: [...b.events, { id, name, items: [] }] })); setEvId(id); }}>Add</button>
+          <button className="btn btn-outline btn-sm" onClick={() => setNewEv(null)}>Cancel</button></>}
         <button className="btn btn-primary btn-sm" onClick={() => setEd({ isNew: true, id: "item-" + Math.random().toString(36).slice(2, 8), name: "", category: "Crochet", owner: "joint", goal: 0, price: 0, sizes: [] })}>+ Add product</button>
         <button className="btn btn-outline btn-sm" onClick={load}>↻ Refresh</button>
       </div>
