@@ -1609,11 +1609,13 @@ function GoalsPanel() {
             if (ed && !ed.isNew && ed.id === i.id) return <div key={i.id} style={{ ...card, gridColumn: "1/-1" }}>{editForm()}</div>;
             return (
             <div key={i.id} style={{ ...card, marginBottom: 0, padding: "10px 12px", borderTop: `4px solid ${own === "alison" ? "#b8677e" : own === "jen" ? "#2d5c1a" : "#b9a17e"}`, display: "flex", flexDirection: "column", gap: 6 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 6 }}>
-                <div><div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.25 }}>{i.name}</div>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 4 }}>
+                <div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.25 }}>{i.name}</div>
                   <span style={{ display: "inline-block", marginTop: 3, fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10, background: own === "alison" ? "#f6e4ea" : "var(--cream-2)", color: own === "alison" ? "#9b4a63" : "var(--ink-soft)" }}>{CA_OWNER_LBL[own]}</span></div>
                 <button title="Edit" style={{ width: 30, height: 30, flex: "none", border: "1px solid #d8cdb8", background: "#fff", borderRadius: 8, cursor: "pointer" }}
                   onClick={() => setEd(JSON.parse(JSON.stringify({ ...i, category: i.category || "", goal: +i.goal || 0, price: +i.price || 0, sizes: i.sizes || [] })))}>✎</button>
+                <button title="Delete" style={{ width: 30, height: 30, flex: "none", border: "1px solid #d8cdb8", background: "#fff", borderRadius: 8, cursor: "pointer" }}
+                  onClick={() => { if (window.confirm(`Remove ${i.name} from the goals?`)) saveEv(e => ({ ...e, items: e.items.filter(it => it.id !== i.id) })); }}>🗑</button>
               </div>
               {caRows(i).map((s, n) => {
                 const k = `${ev.id}|${i.id}|${s.id}`, a = mine[k] || 0, j = jen[k] || 0, goal = +s.goal || 0, made = a + j, done = goal && made >= goal;
