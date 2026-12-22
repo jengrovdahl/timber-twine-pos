@@ -490,13 +490,13 @@ function ProductGrid({ products, onAdd, onEdit, onDelete }) {
     <div className="catalog-grid">
       {products.map(p => {
         const low = p.stock > 0 && p.stock <= 3;
-        const out = p.stock <= 0;
+        const out = p.stock <= 0; // no stock loaded yet; still sellable
         const manageMode = !!(onEdit || onDelete);
         return (
           <div
             key={p.id}
-            className={"product-card" + (onAdd && !out ? " clickable" : "")}
-            onClick={() => { if (onAdd && !out) onAdd(p); }}
+            className={"product-card" + (onAdd ? " clickable" : "")}
+            onClick={() => { if (onAdd) onAdd(p); }}
           >
             {manageMode && (
               <div className="card-actions">
@@ -511,8 +511,8 @@ function ProductGrid({ products, onAdd, onEdit, onDelete }) {
             <div className="product-name">{p.name}</div>
             <div className="product-cat">{p.category || "Uncategorized"}</div>
             <div className="product-price">{p.variablePrice ? "Set at checkout" : formatMoney(p.price)}</div>
-            <span className={"stock-pill" + (out ? " out" : low ? " low" : "")}>
-              {out ? "Out of stock" : `${p.stock} in stock`}
+            <span className={"stock-pill" + (low ? " low" : "")}>
+              {out ? "No stock count" : `${p.stock} in stock`}
             </span>
           </div>
         );
