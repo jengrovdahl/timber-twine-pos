@@ -66,7 +66,11 @@
     label: "",
     goal: +i.goal || 0,
     price: +i.price || 0,
-    whole: true
+    whole: true,
+    jenId: i.jenId || "",
+    aliId: i.aliId || "",
+    jenAt: i.jenAt,
+    aliAt: i.aliAt
   }];
   const ownerOf = i => i.owner === "jen" || i.owner === "alison" ? i.owner : "joint";
   const OWNER_LABEL = {
@@ -110,7 +114,7 @@
 .bgz .sort button{font:inherit;font-size:12px;padding:5px 10px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .bgz .sort button.on{background:var(--wal);border-color:var(--wal);color:#fff}
 .bgz .cat{font-weight:800;font-size:17px;margin:14px 0 8px}
-.bgz .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-items:start}
+.bgz .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;align-items:start}
 .bgz .wide{grid-column:1/-1;background:var(--card);border:2px solid var(--wal);border-radius:12px;padding:12px 14px}
 .bgz .tile{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--joint);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .bgz .tile.jen{border-top-color:var(--jen)} .bgz .tile.alison{border-top-color:var(--ali)}
@@ -123,9 +127,9 @@
 .bgz .row{border-top:1px dashed var(--line);padding-top:6px}
 .bgz .row.first{border-top:none;padding-top:0}
 .bgz .size{font-weight:700;font-size:13px;margin-bottom:2px}
-.bgz .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-items:end}
+.bgz .nums{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;align-items:end}
 .bgz .nums label,.bgz .nums div{display:flex;flex-direction:column;font-size:10px;text-transform:uppercase;letter-spacing:.03em;color:var(--mut)}
-.bgz .nums input{width:100%;padding:4px 6px;font-size:15px;font-weight:700}
+.bgz .nums input{width:100%;padding:4px 4px;font-size:14px;font-weight:700}
 .bgz .nums b{font-size:17px;color:var(--ink);line-height:30px;text-transform:none}
 .bgz .nums .ok b{color:var(--jen)}
 .bgz .prog{height:6px;background:#efe7d8;border-radius:4px;overflow:hidden;margin-top:6px}
@@ -172,14 +176,14 @@
   function Summary({
     ev,
     items,
-    jen,
-    ali
+    stat
   }) {
     const lines = [];
     items.forEach(i => rows(i).forEach(s => {
       const k = key(ev.id, i.id, s.id),
-        j = jen[k] || 0,
-        a = ali[k] || 0;
+        st = stat(k, s),
+        j = st.j,
+        a = st.a;
       const own = ownerOf(i),
         goal = +s.goal || 0,
         jg = share(goal, own, "jen"),
@@ -192,6 +196,7 @@
         made: j + a,
         j,
         a,
+        sold: st.sold,
         price: +s.price || 0,
         jLeft: jg ? Math.max(0, jg - j) : null,
         aLeft: ag ? Math.max(0, ag - a) : null
@@ -204,6 +209,7 @@
       aLeft: sum(x => x.aLeft || 0),
       goal: sum(x => x.goal),
       made: sum(x => x.made),
+      sold: sum(x => x.sold || 0),
       plan: sum(x => x.goal * x.price),
       val: sum(x => x.made * x.price),
       a: sum(x => x.a),
@@ -215,19 +221,32 @@
       className: "sum"
     }, /*#__PURE__*/React.createElement("div", {
       className: "cards"
-    }, [["Alison", T.aVal, `${T.a} made · ${T.aLeft} left to make`], ["Jen", T.jVal, `${T.j} made · ${T.jLeft} left to make`], ["Total made", T.val, `${T.made} of ${T.goal} goal · ${money(T.plan)} planned`]].map(([l, v, s]) => /*#__PURE__*/React.createElement("div", {
+    }, [["Alison", T.aVal, `${T.a} made · ${T.aLeft} left to make`], ["Jen", T.jVal, `${T.j} made · ${T.jLeft} left to make`], ["Total made", T.val, `${T.made} of ${T.goal} goal · ${T.sold} sold · ${money(T.plan)} planned`]].map(([l, v, s]) => /*#__PURE__*/React.createElement("div", {
       key: l
     }, /*#__PURE__*/React.createElement("span", null, l), /*#__PURE__*/React.createElement("b", null, money(v)), /*#__PURE__*/React.createElement("small", null, s)))), /*#__PURE__*/React.createElement("div", {
       className: "tbl"
-    }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, ["Product", "Owner", "Goal", "Made", "Left", "Jen left", "Alison left", "Price", "Planned value", "Made value"].map(h => /*#__PURE__*/React.createElement("th", {
+    }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, ["Product", "Owner", "Goal", "Made", "Sold", "Left", "Jen left", "Alison left", "Price", "Planned value", "Made value"].map(h => /*#__PURE__*/React.createElement("th", {
       key: h
     }, h)))), /*#__PURE__*/React.createElement("tbody", null, lines.map(l => /*#__PURE__*/React.createElement("tr", {
       key: l.k,
       className: l.goal && l.made >= l.goal ? "done" : ""
-    }, /*#__PURE__*/React.createElement("td", null, l.name), /*#__PURE__*/React.createElement("td", null, OWNER_LABEL[l.owner]), /*#__PURE__*/React.createElement("td", null, l.goal || "—"), /*#__PURE__*/React.createElement("td", null, l.made), /*#__PURE__*/React.createElement("td", null, l.goal ? l.made >= l.goal ? "✓" : l.goal - l.made : "—"), /*#__PURE__*/React.createElement("td", null, l.jLeft == null ? "—" : l.jLeft || "✓"), /*#__PURE__*/React.createElement("td", null, l.aLeft == null ? "—" : l.aLeft || "✓"), /*#__PURE__*/React.createElement("td", null, l.price ? money(l.price) : "—"), /*#__PURE__*/React.createElement("td", null, l.price && l.goal ? money(l.goal * l.price) : "—"), /*#__PURE__*/React.createElement("td", null, l.price && l.made ? money(l.made * l.price) : "—")))), /*#__PURE__*/React.createElement("tfoot", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", null, "Total"), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, T.goal), /*#__PURE__*/React.createElement("td", null, T.made), /*#__PURE__*/React.createElement("td", null, Math.max(0, T.goal - T.made)), /*#__PURE__*/React.createElement("td", null, T.jLeft), /*#__PURE__*/React.createElement("td", null, T.aLeft), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, money(T.plan)), /*#__PURE__*/React.createElement("td", null, money(T.val)))))));
+    }, /*#__PURE__*/React.createElement("td", null, l.name), /*#__PURE__*/React.createElement("td", null, OWNER_LABEL[l.owner]), /*#__PURE__*/React.createElement("td", null, l.goal || "—"), /*#__PURE__*/React.createElement("td", null, l.made), /*#__PURE__*/React.createElement("td", null, l.sold == null ? "—" : l.sold), /*#__PURE__*/React.createElement("td", null, l.goal ? l.made >= l.goal ? "✓" : l.goal - l.made : "—"), /*#__PURE__*/React.createElement("td", null, l.jLeft == null ? "—" : l.jLeft || "✓"), /*#__PURE__*/React.createElement("td", null, l.aLeft == null ? "—" : l.aLeft || "✓"), /*#__PURE__*/React.createElement("td", null, l.price ? money(l.price) : "—"), /*#__PURE__*/React.createElement("td", null, l.price && l.goal ? money(l.goal * l.price) : "—"), /*#__PURE__*/React.createElement("td", null, l.price && l.made ? money(l.made * l.price) : "—")))), /*#__PURE__*/React.createElement("tfoot", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", null, "Total"), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, T.goal), /*#__PURE__*/React.createElement("td", null, T.made), /*#__PURE__*/React.createElement("td", null, T.sold), /*#__PURE__*/React.createElement("td", null, Math.max(0, T.goal - T.made)), /*#__PURE__*/React.createElement("td", null, T.jLeft), /*#__PURE__*/React.createElement("td", null, T.aLeft), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, money(T.plan)), /*#__PURE__*/React.createElement("td", null, money(T.val)))))));
   }
+
+  // Name matching for "Add from catalog": "Leggy Frogs" and "leggy frog" are the same product.
+  const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").map(w => w.replace(/(es|s)$/, "")).join(" ");
+  const localDay = iso => {
+    const d = iso ? new Date(iso) : new Date();
+    return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  };
+  const NEW = "__new__";
+
+  /* hh (Hen House app only): { products, setProducts, sales } — the app's own live lists, so a stock change made here
+     goes through the app and isn't overwritten by it. onTtChange (Timber & Twine app only): reload its product grid. */
   function BoothGoals({
-    app
+    app,
+    hh,
+    onTtChange
   }) {
     const canJen = app !== "tt",
       canAli = app !== "hh";
@@ -235,6 +254,10 @@
     const [goals, setGoals] = useState(() => LS.get("goals", null));
     const [jen, setJen] = useState(() => LS.get("jen", {}));
     const [ali, setAli] = useState(() => LS.get("ali", {}));
+    const [hhP, setHhP] = useState(() => LS.get("hh_prods", []));
+    const [hhS, setHhS] = useState([]);
+    const [ttP, setTtP] = useState(() => LS.get("tt_prods", []));
+    const [ttSold, setTtSold] = useState({});
     const [loaded, setLoaded] = useState(false);
     const [evId, setEvId] = useState(() => LS.get("ev_" + app, null));
     const [err, setErr] = useState("");
@@ -243,18 +266,54 @@
     const [q, setQ] = useState("");
     const [sortBy, setSortBy] = useState(() => LS.get("sort_" + app, "added"));
     const [ed, setEd] = useState(null);
+    const [cat, setCat] = useState(null); // "Add from catalog" panel search text, or null when closed
+    const [busy, setBusy] = useState(false);
     const toast = m => {
       setMsg(m);
       clearTimeout(toast.t);
-      toast.t = setTimeout(() => setMsg(""), 3000);
+      toast.t = setTimeout(() => setMsg(""), 3500);
+    };
+    const hhProds = hh ? hh.products || [] : hhP;
+    const hhSales = hh ? hh.sales || [] : hhS;
+    const loadSold = async g0 => {
+      const want = [];
+      (g0 && g0.events ? g0.events : []).forEach(e => e.items.forEach(i => rows(i).forEach(s => {
+        if (s.aliId) want.push({
+          id: s.aliId,
+          since: s.aliAt || "1970-01-01"
+        });
+      })));
+      if (!want.length) {
+        setTtSold({});
+        return;
+      }
+      try {
+        const r = await getJSON(`${TT}/sold`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            items: want
+          })
+        });
+        setTtSold(r.sold || {});
+      } catch (e) {}
+    };
+    const loadTT = async () => {
+      const p = (await getJSON(`${TT}/products`)).products || [];
+      setTtP(p);
+      LS.set("tt_prods", p);
+      return p;
     };
     const load = useCallback(async () => {
       const bad = [];
+      let g0 = null;
       try {
         const g = await kvGet(GK);
-        const v = g && g.events ? g : DEFAULT;
-        setGoals(v);
-        LS.set("goals", v);
+        g0 = g && g.events ? g : DEFAULT;
+        setGoals(g0);
+        LS.set("goals", g0);
         setLoaded(true);
       } catch (e) {
         bad.push("the product list");
@@ -273,6 +332,27 @@
       } catch (e) {
         bad.push("Alison's counts");
       }
+      if (!hh) {
+        try {
+          const p = await kvGet("hhc_prods");
+          if (Array.isArray(p)) {
+            setHhP(p);
+            LS.set("hh_prods", p);
+          }
+        } catch (e) {
+          bad.push("Hen House inventory");
+        }
+        try {
+          const s = await kvGet("hhc_sales");
+          if (Array.isArray(s)) setHhS(s);
+        } catch (e) {}
+      }
+      try {
+        await loadTT();
+      } catch (e) {
+        bad.push("Timber & Twine inventory");
+      }
+      await loadSold(g0);
       setErr(bad.length ? `Couldn't load ${bad.join(", ")}. Showing the last copy on this device.` : "");
     }, []);
     useEffect(() => {
@@ -286,8 +366,6 @@
       setEvId(id);
       LS.set("ev_" + app, id);
     };
-
-    // Re-read the shared list right before every save, so an edit made in another app isn't lost.
     async function saveAll(fn) {
       if (!loaded) {
         toast("Still loading the saved list. Try again in a moment.");
@@ -314,43 +392,154 @@
       ...e,
       items: e.items.map(i => i.id === id ? fn(i) : i)
     }));
-    async function bump(who, k, v) {
+
+    /* ---------- inventory: read stock, change stock, count sales ---------- */
+    const hhById = id => hhProds.find(p => p.id === id);
+    const ttById = id => ttP.find(p => p.id === id);
+    // Made = what's on hand. Linked rows read the linked product's stock; unlinked rows use the old manual count.
+    const stat = (k, s) => {
+      const jp = s.jenId && hhById(s.jenId),
+        ap = s.aliId && ttById(s.aliId);
+      const j = s.jenId ? jp ? Math.max(0, +jp.stock || 0) : 0 : jen[k] || 0;
+      const a = s.aliId ? ap ? Math.max(0, +ap.stock || 0) : 0 : ali[k] || 0;
+      let js = null,
+        as = null;
+      if (s.jenId) {
+        const since = localDay(s.jenAt);
+        js = hhSales.reduce((t, sale) => String(sale.date || "") >= since ? t + (sale.items || []).filter(it => it.id === s.jenId).reduce((u, it) => u + (+it.qty || 0), 0) : t, 0);
+      }
+      if (s.aliId) as = ttSold[s.aliId] || 0;
+      return {
+        j,
+        a,
+        js,
+        as,
+        sold: js == null && as == null ? null : (js || 0) + (as || 0),
+        jLinked: !!s.jenId,
+        aLinked: !!s.aliId,
+        jMissing: !!s.jenId && !jp,
+        aMissing: !!s.aliId && !ap
+      };
+    };
+    async function adjHH(id, delta) {
+      if (!delta) return;
+      if (hh) {
+        hh.setProducts(prev => prev.map(p => p.id === id ? {
+          ...p,
+          stock: Math.max(0, (+p.stock || 0) + delta)
+        } : p));
+        return;
+      }
+      const cur = await kvGet("hhc_prods");
+      if (!Array.isArray(cur)) throw new Error("no products");
+      const next = cur.map(p => p.id === id ? {
+        ...p,
+        stock: Math.max(0, (+p.stock || 0) + delta)
+      } : p);
+      await kvPut("hhc_prods", next);
+      setHhP(next);
+      LS.set("hh_prods", next);
+    }
+    async function adjTT(id, delta) {
+      if (!delta) return;
+      const r = await getJSON(`${TT}/stock-adjust`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          id,
+          delta
+        })
+      });
+      setTtP(prev => prev.map(p => p.id === id ? {
+        ...p,
+        stock: r.stock,
+        trackStock: true
+      } : p));
+      if (onTtChange) onTtChange();
+    }
+    async function setManual(who, k, v) {
       v = int0(v);
       if (who === "jen") {
         setJen(p => ({
           ...p,
           [k]: v
         }));
-        try {
-          const cur = (await kvGet(JK)) || {};
-          cur[k] = v;
-          await kvPut(JK, cur);
-          LS.set("jen", cur);
-        } catch (e) {
-          toast("Couldn't save Jen's count. Try again.");
-          load();
-        }
+        const cur = (await kvGet(JK)) || {};
+        cur[k] = v;
+        await kvPut(JK, cur);
+        LS.set("jen", cur);
       } else {
         setAli(p => ({
           ...p,
           [k]: v
         }));
-        try {
-          await getJSON(`${TT}/goal-counts`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              key: k,
-              count: v
-            })
-          });
-        } catch (e) {
-          toast("Couldn't save Alison's count. Try again.");
-          load();
-        }
+        await getJSON(`${TT}/goal-counts`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            key: k,
+            count: v
+          })
+        });
       }
+    }
+    async function bump(who, k, s, delta) {
+      try {
+        if (who === "jen" && s.jenId) await adjHH(s.jenId, delta);else if (who === "ali" && s.aliId) await adjTT(s.aliId, delta);else await setManual(who, k, ((who === "jen" ? jen[k] : ali[k]) || 0) + delta);
+      } catch (e) {
+        toast(`Couldn't save ${who === "jen" ? "Jen's" : "Alison's"} count. Try again.`);
+        load();
+      }
+    }
+    async function createHH(name, category, price, grp, sizeLabel) {
+      const like = hhProds.find(p => (p.cat || "") === category);
+      const p = {
+        id: Math.random().toString(36).slice(2, 10),
+        name,
+        cat: category || "Crochet",
+        price: +price || 0,
+        cost: 0,
+        taxable: like ? !!like.taxable : true,
+        stock: 0,
+        emoji: "🧶",
+        salePrice: "",
+        saleStart: "",
+        saleEnd: "",
+        grp: grp || "",
+        sizeLabel: sizeLabel || ""
+      };
+      if (hh) hh.setProducts(prev => [...prev, p]);else {
+        const cur = await kvGet("hhc_prods");
+        if (!Array.isArray(cur)) throw new Error("no products");
+        const next = [...cur, p];
+        await kvPut("hhc_prods", next);
+        setHhP(next);
+        LS.set("hh_prods", next);
+      }
+      return p.id;
+    }
+    async function createTT(name, category, price) {
+      const r = await getJSON(`${TT}/products`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          name,
+          category: category || "Crochet",
+          price: +price || 0,
+          stock: 0,
+          trackStock: true,
+          variablePrice: false
+        })
+      });
+      await loadTT();
+      if (onTtChange) onTtChange();
+      return r.id;
     }
     async function addEvent() {
       const name = (newEv || "").trim();
@@ -376,8 +565,8 @@
     const qq = q.trim().toLowerCase();
     const shown = !qq ? items : items.filter(i => [i.name, i.category, i.notes, OWNER_LABEL[ownerOf(i)], ...(i.sizes || []).map(s => s.label)].join(" ").toLowerCase().includes(qq));
     const leftOf = i => rows(i).reduce((t, s) => {
-      const k = key(ev.id, i.id, s.id);
-      return t + Math.max(0, (+s.goal || 0) - (jen[k] || 0) - (ali[k] || 0));
+      const st = stat(key(ev.id, i.id, s.id), s);
+      return t + Math.max(0, (+s.goal || 0) - st.j - st.a);
     }, 0);
     const sorted = [...shown];
     if (sortBy === "az") sorted.sort((a, b) => a.name.localeCompare(b.name));
@@ -385,9 +574,25 @@
     if (sortBy === "left") sorted.sort((a, b) => leftOf(b) - leftOf(a));
     if (sortBy === "sizes") sorted.sort((a, b) => ((a.sizes || []).length > 0) - ((b.sizes || []).length > 0));
     const cats = [...new Set(sorted.map(i => i.category || "Other"))];
+    const linkedIds = new Set();
+    ev.items.forEach(i => rows(i).forEach(s => {
+      if (s.jenId) linkedIds.add("h:" + s.jenId);
+      if (s.aliId) linkedIds.add("t:" + s.aliId);
+    }));
+
+    /* ---------- edit form, with inventory links per row ---------- */
+    const pickList = (prods, want) => {
+      const w = norm(want).split(" ").filter(Boolean);
+      const score = p => {
+        const n = norm(p.name);
+        return w.filter(t => n.includes(t)).length;
+      };
+      return [...prods].sort((a, b) => score(b) - score(a) || String(a.name).localeCompare(String(b.name)));
+    };
     const editForm = () => {
       const e = ed,
-        hasSizes = e.sizes.length > 0;
+        hasSizes = e.sizes.length > 0,
+        own = ownerOf(e);
       const setSz = (n, patch) => setEd({
         ...e,
         sizes: e.sizes.map((z, m) => m === n ? {
@@ -395,25 +600,121 @@
           ...patch
         } : z)
       });
-      const save = () => {
-        const {
-          isNew,
-          ...it
-        } = e;
-        const item = {
-          ...it,
-          name: e.name.trim(),
-          category: e.category.trim() || "Other",
-          sizes: e.sizes.map(s => ({
-            ...s,
-            label: s.label.trim()
-          }))
-        };
-        setEd(null);
-        saveEv(x => ({
-          ...x,
-          items: isNew ? [...x.items, item] : x.items.map(i => i.id === item.id ? item : i)
-        }));
+      const linkRow = (row, label, set) => {
+        const want = e.name + (label ? " " + label : "");
+        return /*#__PURE__*/React.createElement("div", {
+          className: "line",
+          style: {
+            marginTop: -2
+          }
+        }, own !== "alison" && /*#__PURE__*/React.createElement("label", {
+          className: "fld",
+          style: {
+            flex: 1,
+            minWidth: 220
+          }
+        }, label ? `${label}: ` : "", "Jen's product (Hen House inventory)", /*#__PURE__*/React.createElement("select", {
+          value: row.jenId || "",
+          onChange: v => set({
+            jenId: v.target.value || ""
+          })
+        }, /*#__PURE__*/React.createElement("option", {
+          value: ""
+        }, "Not linked"), /*#__PURE__*/React.createElement("option", {
+          value: NEW
+        }, "➕ Create “", want, "” in Hen House"), pickList(hhProds, want).map(p => /*#__PURE__*/React.createElement("option", {
+          key: p.id,
+          value: p.id
+        }, p.name, p.sizeLabel ? ` – ${p.sizeLabel}` : "", " · ", +p.stock || 0, " in stock", linkedIds.has("h:" + p.id) && p.id !== row.jenId ? " · used by another goal" : "")))), own !== "jen" && /*#__PURE__*/React.createElement("label", {
+          className: "fld",
+          style: {
+            flex: 1,
+            minWidth: 220
+          }
+        }, label ? `${label}: ` : "", "Alison's product (Timber & Twine inventory)", /*#__PURE__*/React.createElement("select", {
+          value: row.aliId || "",
+          onChange: v => set({
+            aliId: v.target.value || ""
+          })
+        }, /*#__PURE__*/React.createElement("option", {
+          value: ""
+        }, "Not linked"), /*#__PURE__*/React.createElement("option", {
+          value: NEW
+        }, "➕ Create “", want, "” in Timber & Twine"), pickList(ttP, want).map(p => /*#__PURE__*/React.createElement("option", {
+          key: p.id,
+          value: p.id
+        }, p.name, " · ", +p.stock || 0, " in stock", linkedIds.has("t:" + p.id) && p.id !== row.aliId ? " · used by another goal" : "")))));
+      };
+      const save = async () => {
+        if (busy) return;
+        setBusy(true);
+        try {
+          const {
+            isNew,
+            ...it
+          } = e;
+          const old = isNew ? null : ev.items.find(i => i.id === e.id);
+          const name = e.name.trim(),
+            category = e.category.trim() || "Other";
+          const now = new Date().toISOString();
+          // Work out each row's links: create new products, move existing counts into stock, keep counts on unlink.
+          const fix = async (row, oldRow, sizeLabel, price, k) => {
+            const out = {
+              ...row
+            };
+            for (const who of ["jen", "ali"]) {
+              const f = who === "jen" ? "jenId" : "aliId",
+                at = who === "jen" ? "jenAt" : "aliAt";
+              const allowed = who === "jen" ? ownerOf(e) !== "alison" : ownerOf(e) !== "jen";
+              let id = allowed ? row[f] || "" : "";
+              const was = oldRow && oldRow[f] || "";
+              if (id === NEW) id = who === "jen" ? await createHH(sizeLabel ? `${name} – ${sizeLabel}` : name, category, price, sizeLabel ? name : "", sizeLabel || "") : await createTT(sizeLabel ? `${name} – ${sizeLabel}` : name, category, price);
+              if (id !== was) {
+                const manual = (who === "jen" ? jen[k] : ali[k]) || 0;
+                if (id && !was && manual > 0) {
+                  if (who === "jen") await adjHH(id, manual);else await adjTT(id, manual);
+                  await setManual(who, k, 0);
+                }
+                if (!id && was) {
+                  const p = who === "jen" ? hhById(was) : ttById(was);
+                  if (p) await setManual(who, k, +p.stock || 0);
+                }
+                out[at] = id ? now : "";
+              }
+              out[f] = id;
+              if (!id) delete out[at];
+            }
+            return out;
+          };
+          let item = {
+            ...it,
+            name,
+            category,
+            sizes: e.sizes.map(s => ({
+              ...s,
+              label: s.label.trim()
+            }))
+          };
+          if (item.sizes.length) {
+            const sizes = [];
+            for (const s of item.sizes) sizes.push(await fix(s, old && (old.sizes || []).find(z => z.id === s.id), s.label, +s.price || +item.price || 0, key(ev.id, item.id, s.id)));
+            item.sizes = sizes;
+            delete item.jenId;
+            delete item.aliId;
+            delete item.jenAt;
+            delete item.aliAt;
+          } else item = await fix(item, old && !(old.sizes || []).length ? old : null, "", item.price, key(ev.id, item.id, "_"));
+          setEd(null);
+          await saveEv(x => ({
+            ...x,
+            items: isNew ? [...x.items, item] : x.items.map(i => i.id === item.id ? item : i)
+          }));
+          await loadSold(null);
+        } catch (er) {
+          toast("Couldn't update inventory. Check signal and try again.");
+        }
+        setBusy(false);
+        load();
       };
       return /*#__PURE__*/React.createElement("div", {
         className: "form"
@@ -447,7 +748,7 @@
           width: 150
         }
       }), /*#__PURE__*/React.createElement("select", {
-        value: ownerOf(e),
+        value: own,
         onChange: v => setEd({
           ...e,
           owner: v.target.value
@@ -483,9 +784,18 @@
           ...e,
           price: cents(v.target.value)
         })
-      }))), e.sizes.map((s, n) => /*#__PURE__*/React.createElement("div", {
-        className: "line",
-        key: s.id
+      }))), !hasSizes && linkRow(e, "", patch => setEd({
+        ...e,
+        ...patch
+      })), e.sizes.map((s, n) => /*#__PURE__*/React.createElement("div", {
+        key: s.id,
+        style: {
+          borderTop: "1px dashed var(--line)",
+          paddingTop: 8,
+          marginTop: 4
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "line"
       }, /*#__PURE__*/React.createElement("input", {
         value: s.label,
         onChange: v => setSz(n, {
@@ -549,7 +859,7 @@
           ...e,
           sizes: e.sizes.filter((z, m) => m !== n)
         })
-      }, "Remove size"))), /*#__PURE__*/React.createElement("button", {
+      }, "Remove size")), linkRow(s, s.label || `Size ${n + 1}`, patch => setSz(n, patch)))), /*#__PURE__*/React.createElement("button", {
         className: "lnk",
         onClick: () => setEd({
           ...e,
@@ -559,7 +869,12 @@
             goal: 0
           }]
         })
-      }, hasSizes ? "+ Add size" : "+ Split into sizes (optional)"), /*#__PURE__*/React.createElement("div", {
+      }, hasSizes ? "+ Add size" : "+ Split into sizes (optional)"), /*#__PURE__*/React.createElement("p", {
+        className: "hint",
+        style: {
+          margin: "8px 0 0"
+        }
+      }, "Linked products: tapping + adds to that inventory, and selling it takes it out. Counts already entered move into stock when you link. Removing a goal or a link never deletes the product."), /*#__PURE__*/React.createElement("div", {
         className: "line",
         style: {
           marginTop: 8,
@@ -567,24 +882,142 @@
         }
       }, /*#__PURE__*/React.createElement("button", {
         className: "btn pri",
-        disabled: !e.name.trim() || e.sizes.some(s => !s.label.trim()),
+        disabled: busy || !e.name.trim() || e.sizes.some(s => !s.label.trim()),
         onClick: save
-      }, "Save"), /*#__PURE__*/React.createElement("button", {
+      }, busy ? "Saving…" : "Save"), /*#__PURE__*/React.createElement("button", {
         className: "lnk",
         onClick: () => setEd(null)
       }, "Cancel")));
     };
-    const counter = (who, name, k, n, can, mine) => /*#__PURE__*/React.createElement("div", {
+
+    /* ---------- "Add from catalog": both catalogs side by side, matched by name ---------- */
+    const catalogPanel = () => {
+      const groups = {};
+      const put = (k, f) => {
+        groups[k] = groups[k] || {
+          key: k
+        };
+        f(groups[k]);
+      };
+      // Hen House size groups come over as one goal with sizes.
+      hhProds.filter(p => p.active !== false && !linkedIds.has("h:" + p.id)).forEach(p => {
+        if ((p.grp || "").trim()) put("g:" + norm(p.grp), x => {
+          x.name = x.name || p.grp.trim();
+          x.cat = x.cat || p.cat;
+          x.hhSizes = [...(x.hhSizes || []), p];
+        });else put(norm(p.name), x => {
+          x.name = x.name || p.name;
+          x.cat = x.cat || p.cat;
+          x.hh = x.hh || p;
+        });
+      });
+      ttP.filter(p => !linkedIds.has("t:" + p.id)).forEach(p => put(norm(p.name), x => {
+        x.name = x.name || p.name;
+        x.cat = x.cat || p.category;
+        x.tt = x.tt || p;
+      }));
+      const t = (cat || "").trim().toLowerCase();
+      const list = Object.values(groups).filter(x => !t || [x.name, x.cat].join(" ").toLowerCase().includes(t)).filter(x => app === "hh" ? x.hh || x.hhSizes : app === "tt" ? x.tt : true).sort((a, b) => !!(b.tt && (b.hh || b.hhSizes)) - !!(a.tt && (a.hh || a.hhSizes)) || String(a.name).localeCompare(String(b.name)));
+      const add = async x => {
+        const now = new Date().toISOString(),
+          hasJ = !!(x.hh || x.hhSizes),
+          hasA = !!x.tt;
+        const item = {
+          id: "item-" + rid(),
+          name: x.name,
+          category: x.cat || "Other",
+          owner: hasJ && hasA ? "joint" : hasJ ? "jen" : "alison",
+          goal: 0,
+          price: 0,
+          sizes: []
+        };
+        if (x.hhSizes) item.sizes = x.hhSizes.map(p => ({
+          id: "size-" + rid(),
+          label: p.sizeLabel || p.name,
+          goal: 0,
+          price: +p.price || 0,
+          jenId: p.id,
+          jenAt: now
+        }));else {
+          item.price = +(x.hh && x.hh.price || x.tt && x.tt.price || 0);
+          if (x.hh) {
+            item.jenId = x.hh.id;
+            item.jenAt = now;
+          }
+          if (x.tt) {
+            item.aliId = x.tt.id;
+            item.aliAt = now;
+          }
+        }
+        if (await saveEv(e => ({
+          ...e,
+          items: [...e.items, item]
+        }))) toast(`${x.name} added. Set its goal on the tile.`);
+      };
+      return /*#__PURE__*/React.createElement("div", {
+        className: "wide",
+        style: {
+          marginBottom: 12
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "line",
+        style: {
+          justifyContent: "space-between"
+        }
+      }, /*#__PURE__*/React.createElement("b", null, "Add from catalog"), /*#__PURE__*/React.createElement("button", {
+        className: "lnk",
+        onClick: () => setCat(null)
+      }, "Close")), /*#__PURE__*/React.createElement("p", {
+        className: "hint"
+      }, "Products from both catalogs. Ones with the same name in both are paired into one joint goal. Only what you add here shows in Booth Goals."), /*#__PURE__*/React.createElement("div", {
+        className: "line"
+      }, /*#__PURE__*/React.createElement("input", {
+        className: "search",
+        type: "search",
+        autoFocus: true,
+        value: cat,
+        onChange: e => setCat(e.target.value),
+        placeholder: "🔍 Search both catalogs…"
+      })), /*#__PURE__*/React.createElement("div", {
+        className: "ylist",
+        style: {
+          maxHeight: 360,
+          overflow: "auto"
+        }
+      }, !list.length && /*#__PURE__*/React.createElement("p", {
+        className: "hint",
+        style: {
+          padding: "10px 0"
+        }
+      }, "Nothing left to add", t ? " that matches" : "", "."), list.slice(0, 200).map(x => /*#__PURE__*/React.createElement("div", {
+        className: "yrow",
+        key: x.key
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "what"
+      }, /*#__PURE__*/React.createElement("b", null, x.name), /*#__PURE__*/React.createElement("small", null, x.cat || "Other", x.hhSizes ? ` · sizes: ${x.hhSizes.map(p => p.sizeLabel || p.name).join(", ")}` : "")), (x.hh || x.hhSizes) && /*#__PURE__*/React.createElement("span", {
+        className: "chip jen"
+      }, "Jen ✓"), x.tt && /*#__PURE__*/React.createElement("span", {
+        className: "chip alison"
+      }, "Alison ✓"), /*#__PURE__*/React.createElement("button", {
+        className: "btn",
+        onClick: () => add(x)
+      }, "+ Add")))));
+    };
+    const counter = (who, name, k, s, n, can, mine, linked, missing) => /*#__PURE__*/React.createElement("div", {
       className: "cnt",
       key: who
-    }, /*#__PURE__*/React.createElement("span", null, name, mine > 0 && /*#__PURE__*/React.createElement("small", null, n >= mine ? `${mine} of ${mine} ✓` : `of ${mine} · ${mine - n} left`)), /*#__PURE__*/React.createElement("button", {
-      disabled: !can,
+    }, /*#__PURE__*/React.createElement("span", null, name, linked ? " 🔗" : "", missing ? /*#__PURE__*/React.createElement("small", {
+      style: {
+        color: "var(--red)"
+      }
+    }, "linked product was deleted") : mine > 0 && /*#__PURE__*/React.createElement("small", null, n >= mine ? `${mine} of ${mine} ✓` : `of ${mine} · ${mine - n} left`)), /*#__PURE__*/React.createElement("button", {
+      disabled: !can || n <= 0,
       title: can ? "" : `${name} counts in her own app`,
-      onClick: () => bump(who, k, n - 1)
+      onClick: () => bump(who, k, s, -1)
     }, "−"), /*#__PURE__*/React.createElement("b", null, n), /*#__PURE__*/React.createElement("button", {
-      disabled: !can,
+      disabled: !can || missing,
       title: can ? "" : `${name} counts in her own app`,
-      onClick: () => bump(who, k, n + 1)
+      onClick: () => bump(who, k, s, 1)
     }, "+"));
     const tile = i => {
       const own = ownerOf(i);
@@ -613,16 +1046,15 @@
         className: "ico",
         title: "Delete",
         onClick: () => {
-          if (window.confirm(`Remove ${i.name} from the goals?`)) saveEv(x => ({
+          if (window.confirm(`Remove ${i.name} from the goals? Its inventory products stay as they are.`)) saveEv(x => ({
             ...x,
             items: x.items.filter(it => it.id !== i.id)
           }));
         }
       }, "🗑")), rows(i).map((s, n) => {
         const k = key(ev.id, i.id, s.id),
-          j = jen[k] || 0,
-          a = ali[k] || 0,
-          made = j + a,
+          st = stat(k, s),
+          made = st.j + st.a,
           goal = +s.goal || 0,
           done = goal && made >= goal;
         const field = (name, val, ph, step) => /*#__PURE__*/React.createElement("input", {
@@ -657,7 +1089,7 @@
           className: "size"
         }, s.label), /*#__PURE__*/React.createElement("div", {
           className: "nums"
-        }, /*#__PURE__*/React.createElement("label", null, "Goal", field("goal", goal, "0")), /*#__PURE__*/React.createElement("label", null, "Price", field("price", s.price, "$", 0.5)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Made"), /*#__PURE__*/React.createElement("b", null, made)), /*#__PURE__*/React.createElement("div", {
+        }, /*#__PURE__*/React.createElement("label", null, "Goal", field("goal", goal, "0")), /*#__PURE__*/React.createElement("label", null, "Price", field("price", s.price, "$", 0.5)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Made"), /*#__PURE__*/React.createElement("b", null, made)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Sold"), /*#__PURE__*/React.createElement("b", null, st.sold == null ? "—" : st.sold)), /*#__PURE__*/React.createElement("div", {
           className: done ? "ok" : ""
         }, /*#__PURE__*/React.createElement("span", null, "Left"), /*#__PURE__*/React.createElement("b", null, goal ? done ? "✓" : goal - made : "—"))), /*#__PURE__*/React.createElement("div", {
           className: "prog"
@@ -665,7 +1097,7 @@
           style: {
             width: `${goal ? Math.min(100, made / goal * 100) : 0}%`
           }
-        })), own !== "jen" && counter("ali", "Alison", k, a, canAli, share(goal, own, "alison")), own !== "alison" && counter("jen", "Jen", k, j, canJen, share(goal, own, "jen")), +s.price > 0 && goal > 0 && /*#__PURE__*/React.createElement("div", {
+        })), own !== "jen" && counter("ali", "Alison", k, s, st.a, canAli, share(goal, own, "alison"), st.aLinked, st.aMissing), own !== "alison" && counter("jen", "Jen", k, s, st.j, canJen, share(goal, own, "jen"), st.jLinked, st.jMissing), +s.price > 0 && goal > 0 && /*#__PURE__*/React.createElement("div", {
           className: "val"
         }, "Goal value ", money(goal * s.price)));
       }), /*#__PURE__*/React.createElement(Note, {
@@ -729,6 +1161,9 @@
       })
     }, "+ Add product"), /*#__PURE__*/React.createElement("button", {
       className: "btn",
+      onClick: () => setCat(cat === null ? "" : null)
+    }, "📦 Add from catalog"), /*#__PURE__*/React.createElement("button", {
+      className: "btn",
       onClick: load
     }, "↻ Refresh")), /*#__PURE__*/React.createElement("div", {
       className: "bar"
@@ -738,20 +1173,19 @@
       value: q,
       onChange: e => setQ(e.target.value),
       placeholder: "🔍 Search products, notes…"
-    })), ed && ed.isNew && /*#__PURE__*/React.createElement("div", {
+    })), cat !== null && catalogPanel(), ed && ed.isNew && /*#__PURE__*/React.createElement("div", {
       className: "wide",
       style: {
         marginBottom: 12
       }
     }, editForm()), /*#__PURE__*/React.createElement("p", {
       className: "hint"
-    }, "Tap + or − to count what you've made. Jen counts in Hen House, Alison counts in Timber & Twine, and all three apps share the same list."), err && /*#__PURE__*/React.createElement("p", {
+    }, "Tap + or − to count what you've made. 🔗 means it's linked to that person's inventory: + adds to stock and sales take it out, so Made is what's on hand. Jen counts in Hen House, Alison in Timber & Twine."), err && /*#__PURE__*/React.createElement("p", {
       className: "err"
     }, err), /*#__PURE__*/React.createElement(Summary, {
       ev: ev,
       items: items,
-      jen: jen,
-      ali: ali
+      stat: stat
     }), items.length > 1 && /*#__PURE__*/React.createElement("div", {
       className: "sort"
     }, "Sort:", SORTS.map(([v, l]) => /*#__PURE__*/React.createElement("button", {
@@ -765,7 +1199,7 @@
       className: "hint"
     }, "No products match “", q, "”."), !items.length && /*#__PURE__*/React.createElement("p", {
       className: "hint"
-    }, "No products yet. Tap + Add product to start."), cats.map(c => /*#__PURE__*/React.createElement("div", {
+    }, "No products yet. Tap + Add product or 📦 Add from catalog to start."), cats.map(c => /*#__PURE__*/React.createElement("div", {
       key: c
     }, /*#__PURE__*/React.createElement("div", {
       className: "cat"
