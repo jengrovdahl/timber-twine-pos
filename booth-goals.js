@@ -83,6 +83,7 @@
 .bgz{--ink:#2a241e;--mut:#7a6a52;--line:#e5dccb;--cream:#f7f1e6;--card:#fff;--wal:#5a3e2b;--jen:#2d5c1a;--ali:#b8677e;--joint:#b9a17e;--red:#a33;
   font-family:inherit;color:var(--ink);padding:16px;box-sizing:border-box;flex:1;overflow:auto;width:100%}
 .bgz *{box-sizing:border-box}
+.bgz label{text-align:left;text-transform:none;letter-spacing:normal;font-weight:400;margin:0}
 .bgz h2{margin:0 0 10px;font-size:22px}
 .bgz .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .bgz input,.bgz select,.bgz textarea{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
