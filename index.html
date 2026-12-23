@@ -308,7 +308,7 @@
 
 <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
 <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="booth-goals.js?v=4"></script>
+<script src="booth-goals.js?v=5"></script>
 <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
 
 <script type="text/babel" data-presets="react">
@@ -462,6 +462,7 @@ const TABS = [
   { id: "timekeeping", label: "Time", disabled: true },
   { id: "reports", label: "Reports" },
   { id: "goals", label: "Booth Goals" },
+  { id: "yarn", label: "Yarn Consignment" },
 ];
 
 function TabBar({ active, onChange }) {
@@ -1919,7 +1920,7 @@ function App() {
       )}
       <div className="app-body">
         <TabBar active={tab} onChange={setTab} />
-        <main style={tab === "goals" ? { maxWidth: "none" } : undefined}>
+        <main style={tab === "goals" || tab === "yarn" ? { maxWidth: "none" } : undefined}>
           {tab === "pos" && (
             <div className="layout">
               <div className="panel">
@@ -2023,6 +2024,7 @@ function App() {
           {tab === "timekeeping" && <ComingSoon label="Time" />}
           {tab === "reports" && <ReportsPanel events={events} creators={creators} paymentTypes={paymentTypes} />}
           {tab === "goals" && React.createElement(window.BoothGoals, { app: "tt" })}
+          {tab === "yarn" && React.createElement(window.BoothYarn, { app: "tt" })}
 
           {lastSale && (
             <div className="panel" style={{ marginTop: 18 }}>

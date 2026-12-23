@@ -775,4 +775,317 @@
     }, msg));
   }
   window.BoothGoals = BoothGoals;
+
+  /* ---------- Yarn Consignment (shared by all three apps) ---------- */
+  const YK = "hhc_ca_yarn";
+  const NAME = {
+    jen: "Jen",
+    alison: "Alison"
+  };
+  const other = w => w === "jen" ? "alison" : "jen";
+  const localDate = () => {
+    const d = new Date();
+    return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  };
+  const YCSS = `
+.bgz .ycards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.bgz .ycards>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.bgz .ycards .net{background:var(--cream);border:2px solid var(--wal)}
+.bgz .ycards span{display:block;font-size:12px;color:var(--mut)}
+.bgz .ycards b{display:block;font-size:20px}
+.bgz .ycards small{display:block;font-size:12px;color:var(--mut)}
+.bgz .ylist{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2px 12px}
+.bgz .yrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.bgz .yrow:first-child{border-top:none}
+.bgz .yrow .what{flex:2;min-width:200px}
+.bgz .yrow .what small{display:block;font-size:12px;color:var(--mut)}
+.bgz .chip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;background:#f1ebdf;color:var(--mut);white-space:nowrap}
+.bgz .chip.jen{background:#e6efdf;color:var(--jen)} .bgz .chip.alison{background:#f6e4ea;color:#9b4a63}
+.bgz .chip.owed{background:#f8e3d6;color:#9a4a1f} .bgz .chip.paid{background:#e6efdf;color:var(--jen)}
+.bgz .yamt{min-width:70px;text-align:right;font-weight:800}
+.bgz .form .fld{display:flex;flex-direction:column;gap:3px;flex:1;min-width:140px;font-size:12px;color:var(--mut)}
+.bgz .form .fld input,.bgz .form .fld select{width:100%}
+`;
+  function BoothYarn({
+    app
+  }) {
+    const [list, setList] = useState(() => LS.get("yarn", []));
+    const [ok, setOk] = useState(false);
+    const [err, setErr] = useState("");
+    const [ed, setEd] = useState(null);
+    const [show, setShow] = useState("all");
+    const [msg, setMsg] = useState("");
+    const toast = m => {
+      setMsg(m);
+      clearTimeout(toast.t);
+      toast.t = setTimeout(() => setMsg(""), 3000);
+    };
+    const load = useCallback(async () => {
+      try {
+        const d = await kvGet(YK);
+        const v = Array.isArray(d) ? d : [];
+        setList(v);
+        LS.set("yarn", v);
+        setOk(true);
+        setErr("");
+      } catch (e) {
+        setErr("Couldn't load the yarn list. Showing the last copy on this device.");
+      }
+    }, []);
+    useEffect(() => {
+      load();
+    }, [load]);
+    async function save(fn) {
+      try {
+        const cur = await kvGet(YK);
+        const next = fn(Array.isArray(cur) ? cur : []);
+        await kvPut(YK, next);
+        setList(next);
+        LS.set("yarn", next);
+        setOk(true);
+        toast("Saved");
+        return true;
+      } catch (e) {
+        toast("Couldn't save. Check signal and try again.");
+        return false;
+      }
+    }
+    const from = r => r.from === "alison" ? "alison" : "jen";
+    const tot = r => Math.round((+r.qty || 0) * (+r.each || 0) * 100) / 100;
+    const sum = a => a.reduce((s, r) => s + tot(r), 0),
+      sk = a => a.reduce((s, r) => s + (+r.qty || 0), 0);
+    const owed = list.filter(r => r.given && !r.paid),
+      paid = list.filter(r => r.paid),
+      notGiven = list.filter(r => !r.given && !r.paid);
+    const owedToJen = sum(owed.filter(r => from(r) === "jen")),
+      owedToAli = sum(owed.filter(r => from(r) === "alison"));
+    const net = Math.round((owedToJen - owedToAli) * 100) / 100;
+    const netLine = net > 0 ? ["Alison owes Jen", net] : net < 0 ? ["Jen owes Alison", -net] : ["All square", 0];
+    const rows = [...(show === "owed" ? owed : show === "paid" ? paid : show === "kept" ? notGiven : list)].sort((a, b) => (b.bought || "").localeCompare(a.bought || ""));
+    const isOld = ed && list.some(r => r.id === ed.id);
+    const blank = () => ({
+      id: "y-" + Date.now() + "-" + rid(),
+      from: app === "tt" ? "alison" : "jen",
+      bought: localDate(),
+      yarn: "",
+      color: "",
+      qty: "1",
+      each: "",
+      store: "",
+      given: "",
+      paid: "",
+      paidFor: "",
+      notes: ""
+    });
+    const open = r => setEd({
+      ...r,
+      from: from(r),
+      qty: String(r.qty ?? ""),
+      each: String(r.each ?? ""),
+      color: r.color || "",
+      store: r.store || "",
+      given: r.given || "",
+      paid: r.paid || "",
+      paidFor: r.paidFor || "",
+      notes: r.notes || ""
+    });
+    const fld = (k, label, props = {}) => /*#__PURE__*/React.createElement("label", {
+      className: "fld",
+      style: {
+        flex: props.flex || 1,
+        minWidth: props.min || 140
+      }
+    }, label, /*#__PURE__*/React.createElement("input", {
+      type: props.type || "text",
+      min: props.type === "number" ? 0 : undefined,
+      step: props.step,
+      placeholder: props.ph,
+      value: ed[k] ?? "",
+      onChange: e => setEd({
+        ...ed,
+        [k]: e.target.value
+      })
+    }));
+    const formEl = () => {
+      const f = ed.from,
+        t = other(f);
+      return /*#__PURE__*/React.createElement("div", {
+        className: "wide form",
+        style: {
+          margin: "8px 0"
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        style: {
+          fontWeight: 800,
+          marginBottom: 8
+        }
+      }, isOld ? "Edit yarn" : "Add yarn"), /*#__PURE__*/React.createElement("div", {
+        className: "line"
+      }, /*#__PURE__*/React.createElement("label", {
+        className: "fld",
+        style: {
+          flex: 2,
+          minWidth: 220
+        }
+      }, "Who gave it", /*#__PURE__*/React.createElement("select", {
+        value: f,
+        onChange: e => setEd({
+          ...ed,
+          from: e.target.value
+        })
+      }, /*#__PURE__*/React.createElement("option", {
+        value: "jen"
+      }, "Jen gave it to Alison"), /*#__PURE__*/React.createElement("option", {
+        value: "alison"
+      }, "Alison gave it to Jen")))), /*#__PURE__*/React.createElement("div", {
+        className: "line"
+      }, fld("yarn", "Yarn", {
+        flex: 2,
+        min: 180,
+        ph: "e.g. Bernat Blanket"
+      }), fld("color", "Color", {
+        ph: "e.g. Vintage White"
+      }), fld("store", "Bought at", {
+        ph: "e.g. Michaels"
+      })), /*#__PURE__*/React.createElement("div", {
+        className: "line"
+      }, fld("qty", "Skeins", {
+        type: "number",
+        step: 1,
+        min: 90
+      }), fld("each", "Cost per skein ($)", {
+        type: "number",
+        step: 0.01,
+        min: 120
+      }), fld("bought", "Date originally bought", {
+        type: "date"
+      }), fld("given", `Date given to ${NAME[t]}`, {
+        type: "date"
+      })), /*#__PURE__*/React.createElement("div", {
+        className: "line"
+      }, fld("paid", `Date ${NAME[f]} was paid back`, {
+        type: "date"
+      }), fld("paidFor", "Paid in which settle-up", {
+        flex: 2,
+        min: 180,
+        ph: "e.g. MCFF 2027 settle-up"
+      })), /*#__PURE__*/React.createElement("div", {
+        className: "line"
+      }, fld("notes", "Notes", {
+        flex: 3,
+        min: 220,
+        ph: "Optional, e.g. for the leggy frogs"
+      })), /*#__PURE__*/React.createElement("p", {
+        className: "hint",
+        style: {
+          margin: "0 0 8px"
+        }
+      }, "Total: ", /*#__PURE__*/React.createElement("b", {
+        style: {
+          color: "var(--ink)"
+        }
+      }, money(tot(ed))), ". Leave “Date given” blank until ", NAME[t], " has it, and “Date paid back” blank until it's settled."), /*#__PURE__*/React.createElement("div", {
+        className: "line",
+        style: {
+          marginBottom: 0
+        }
+      }, /*#__PURE__*/React.createElement("button", {
+        className: "btn pri",
+        disabled: !ed.yarn.trim() || !(+ed.qty > 0),
+        onClick: () => {
+          const e = {
+            ...ed,
+            yarn: ed.yarn.trim(),
+            color: ed.color.trim(),
+            store: ed.store.trim(),
+            notes: ed.notes.trim(),
+            paidFor: ed.paidFor.trim(),
+            qty: +ed.qty || 0,
+            each: +ed.each || 0
+          };
+          setEd(null);
+          save(a => a.some(r => r.id === e.id) ? a.map(r => r.id === e.id ? e : r) : [...a, e]);
+        }
+      }, "Save"), /*#__PURE__*/React.createElement("button", {
+        className: "lnk",
+        onClick: () => setEd(null)
+      }, "Cancel"), isOld && /*#__PURE__*/React.createElement("button", {
+        className: "lnk",
+        style: {
+          color: "var(--red)"
+        },
+        onClick: () => {
+          if (window.confirm("Delete this yarn entry?")) {
+            const id = ed.id;
+            setEd(null);
+            save(a => a.filter(r => r.id !== id));
+          }
+        }
+      }, "Delete")));
+    };
+    return /*#__PURE__*/React.createElement("div", {
+      className: "bgz"
+    }, /*#__PURE__*/React.createElement("style", null, CSS + YCSS), /*#__PURE__*/React.createElement("h2", null, "🧶 Yarn Consignment"), /*#__PURE__*/React.createElement("div", {
+      className: "bar"
+    }, /*#__PURE__*/React.createElement("button", {
+      className: "btn pri",
+      onClick: () => setEd(blank())
+    }, "+ Add yarn"), /*#__PURE__*/React.createElement("button", {
+      className: "btn",
+      onClick: load
+    }, "↻ Refresh")), /*#__PURE__*/React.createElement("p", {
+      className: "hint"
+    }, "Yarn one of you handed over from your own stash. Mark it paid when you settle up. The same list shows in all three apps."), err && /*#__PURE__*/React.createElement("p", {
+      className: "err"
+    }, err), /*#__PURE__*/React.createElement("div", {
+      className: "ycards"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "net"
+    }, /*#__PURE__*/React.createElement("span", null, "Net owed"), /*#__PURE__*/React.createElement("b", null, netLine[1] ? money(netLine[1]) : "$0.00"), /*#__PURE__*/React.createElement("small", null, netLine[0])), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Alison owes Jen"), /*#__PURE__*/React.createElement("b", null, money(owedToJen)), /*#__PURE__*/React.createElement("small", null, sk(owed.filter(r => from(r) === "jen")), " skeins not paid back")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Jen owes Alison"), /*#__PURE__*/React.createElement("b", null, money(owedToAli)), /*#__PURE__*/React.createElement("small", null, sk(owed.filter(r => from(r) === "alison")), " skeins not paid back")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Paid back"), /*#__PURE__*/React.createElement("b", null, money(sum(paid))), /*#__PURE__*/React.createElement("small", null, paid.length, " entries")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Not given yet"), /*#__PURE__*/React.createElement("b", null, money(sum(notGiven))), /*#__PURE__*/React.createElement("small", null, notGiven.length, " entries"))), ed && !isOld && formEl(), /*#__PURE__*/React.createElement("div", {
+      className: "sort"
+    }, [["all", "All"], ["owed", "Still owed"], ["paid", "Paid back"], ["kept", "Not given yet"]].map(([k, l]) => /*#__PURE__*/React.createElement("button", {
+      key: k,
+      className: show === k ? "on" : "",
+      onClick: () => setShow(k)
+    }, l))), /*#__PURE__*/React.createElement("div", {
+      className: "ylist"
+    }, !rows.length && /*#__PURE__*/React.createElement("p", {
+      className: "hint",
+      style: {
+        padding: "10px 0"
+      }
+    }, ok ? "No yarn here yet. Tap + Add yarn." : "Loading…"), rows.map(r => {
+      if (ed && ed.id === r.id) return /*#__PURE__*/React.createElement("div", {
+        key: r.id
+      }, formEl());
+      const f = from(r),
+        t = other(f);
+      return /*#__PURE__*/React.createElement("div", {
+        className: "yrow",
+        key: r.id
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "what"
+      }, /*#__PURE__*/React.createElement("b", null, r.yarn), r.color && /*#__PURE__*/React.createElement("span", {
+        className: "hint"
+      }, " · ", r.color), /*#__PURE__*/React.createElement("small", null, r.qty, " skein", r.qty == 1 ? "" : "s", " × ", money(r.each), r.store ? ` · ${r.store}` : "", " · bought ", r.bought || "?", r.notes ? ` · ${r.notes}` : "")), /*#__PURE__*/React.createElement("span", {
+        className: "chip " + f
+      }, NAME[f], " → ", NAME[t]), /*#__PURE__*/React.createElement("span", {
+        className: "chip " + (r.paid ? "paid" : r.given ? "owed" : "")
+      }, r.paid ? `Paid ${r.paid}${r.paidFor ? " · " + r.paidFor : ""}` : r.given ? `${NAME[t]} owes · given ${r.given}` : "Not given yet"), /*#__PURE__*/React.createElement("span", {
+        className: "yamt"
+      }, money(tot(r))), !r.paid && /*#__PURE__*/React.createElement("button", {
+        className: "btn",
+        onClick: () => save(a => a.map(x => x.id === r.id ? {
+          ...x,
+          paid: localDate()
+        } : x))
+      }, "✓ Mark paid"), /*#__PURE__*/React.createElement("button", {
+        className: "btn",
+        onClick: () => open(r)
+      }, "✎ Edit"));
+    })), msg && /*#__PURE__*/React.createElement("div", {
+      className: "toast"
+    }, msg));
+  }
+  window.BoothYarn = BoothYarn;
 })();
