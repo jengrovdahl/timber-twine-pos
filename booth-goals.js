@@ -989,6 +989,10 @@
               toast(`${item.name} has no sizes yet. Use ✎ to split it into sizes first, then link each one.`);
               setBusy(false);
               return;
+            } else if (!sized) {
+              toast(`${item.name} has sizes but this product doesn't. Use ✎ on the tile to pick which size it belongs to.`);
+              setBusy(false);
+              return;
             } else {
               const sizes = [...item.sizes];
               for (const r of pr) {
