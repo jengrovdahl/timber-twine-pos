@@ -804,7 +804,7 @@
 .bgz .chip.jen{background:#e6efdf;color:var(--jen)} .bgz .chip.alison{background:#f6e4ea;color:#9b4a63}
 .bgz .chip.owed{background:#f8e3d6;color:#9a4a1f} .bgz .chip.paid{background:#e6efdf;color:var(--jen)}
 .bgz .yamt{min-width:70px;text-align:right;font-weight:800}
-.bgz .form .fld{display:flex;flex-direction:column;gap:3px;flex:1;min-width:140px;font-size:12px;color:var(--mut)}
+.bgz .form .fld{display:flex;flex-direction:column;align-items:stretch;gap:3px;flex:1;min-width:140px;font-size:12px;color:var(--mut)}
 .bgz .form .fld input,.bgz .form .fld select{width:100%}
 `;
   function BoothYarn({
