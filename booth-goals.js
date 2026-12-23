@@ -76,6 +76,8 @@
   };
   const int0 = v => Math.max(0, Math.floor(+v || 0));
   const cents = v => Math.max(0, Math.round((+v || 0) * 100) / 100);
+  // Joint goals split evenly; Jen takes the extra one on odd numbers. Solo products: the owner has the whole goal.
+  const share = (goal, owner, who) => owner === "joint" ? who === "jen" ? Math.ceil(goal / 2) : Math.floor(goal / 2) : owner === who ? goal : 0;
   const SORTS = [["added", "Order added"], ["az", "A–Z"], ["za", "Z–A"], ["left", "Most left to make"], ["sizes", "Sizes last"]];
   const CSS = `
 .bgz{--ink:#2a241e;--mut:#7a6a52;--line:#e5dccb;--cream:#f7f1e6;--card:#fff;--wal:#5a3e2b;--jen:#2d5c1a;--ali:#b8677e;--joint:#b9a17e;--red:#a33;
@@ -132,6 +134,8 @@
 .bgz .cnt button{width:30px;height:30px;padding:0;border-radius:8px;border:1.5px solid var(--wal);background:#fff;color:var(--wal);font-size:17px;font-weight:800;cursor:pointer}
 .bgz .cnt button:disabled{border-color:var(--line);color:#c9bda8;cursor:default}
 .bgz .cnt b{min-width:24px;text-align:center;font-size:16px}
+.bgz .cnt small{display:block;font-size:11px;color:var(--mut);line-height:1.2}
+.bgz .cnt span{line-height:1.2}
 .bgz .val{font-size:11px;color:var(--mut);margin-top:2px}
 .bgz .note{font:inherit;background:none;border:none;text-align:left;font-size:12px;color:var(--mut);cursor:pointer;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bgz textarea.notes{width:100%;font-size:13px}
@@ -175,20 +179,28 @@
       const k = key(ev.id, i.id, s.id),
         j = jen[k] || 0,
         a = ali[k] || 0;
+      const own = ownerOf(i),
+        goal = +s.goal || 0,
+        jg = share(goal, own, "jen"),
+        ag = share(goal, own, "alison");
       lines.push({
         k,
         name: i.name + (s.whole ? "" : ` – ${s.label}`),
-        owner: ownerOf(i),
-        goal: +s.goal || 0,
+        owner: own,
+        goal,
         made: j + a,
         j,
         a,
-        price: +s.price || 0
+        price: +s.price || 0,
+        jLeft: jg ? Math.max(0, jg - j) : null,
+        aLeft: ag ? Math.max(0, ag - a) : null
       });
     }));
     if (!lines.length) return null;
     const sum = f => lines.reduce((t, x) => t + f(x), 0);
     const T = {
+      jLeft: sum(x => x.jLeft || 0),
+      aLeft: sum(x => x.aLeft || 0),
       goal: sum(x => x.goal),
       made: sum(x => x.made),
       plan: sum(x => x.goal * x.price),
@@ -202,16 +214,16 @@
       className: "sum"
     }, /*#__PURE__*/React.createElement("div", {
       className: "cards"
-    }, [["Alison", T.aVal, `${T.a} made`], ["Jen", T.jVal, `${T.j} made`], ["Total made", T.val, `${T.made} of ${T.goal} goal · ${money(T.plan)} planned`]].map(([l, v, s]) => /*#__PURE__*/React.createElement("div", {
+    }, [["Alison", T.aVal, `${T.a} made · ${T.aLeft} left to make`], ["Jen", T.jVal, `${T.j} made · ${T.jLeft} left to make`], ["Total made", T.val, `${T.made} of ${T.goal} goal · ${money(T.plan)} planned`]].map(([l, v, s]) => /*#__PURE__*/React.createElement("div", {
       key: l
     }, /*#__PURE__*/React.createElement("span", null, l), /*#__PURE__*/React.createElement("b", null, money(v)), /*#__PURE__*/React.createElement("small", null, s)))), /*#__PURE__*/React.createElement("div", {
       className: "tbl"
-    }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, ["Product", "Owner", "Goal", "Made", "Left", "Price", "Planned value", "Made value"].map(h => /*#__PURE__*/React.createElement("th", {
+    }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, ["Product", "Owner", "Goal", "Made", "Left", "Jen left", "Alison left", "Price", "Planned value", "Made value"].map(h => /*#__PURE__*/React.createElement("th", {
       key: h
     }, h)))), /*#__PURE__*/React.createElement("tbody", null, lines.map(l => /*#__PURE__*/React.createElement("tr", {
       key: l.k,
       className: l.goal && l.made >= l.goal ? "done" : ""
-    }, /*#__PURE__*/React.createElement("td", null, l.name), /*#__PURE__*/React.createElement("td", null, OWNER_LABEL[l.owner]), /*#__PURE__*/React.createElement("td", null, l.goal || "—"), /*#__PURE__*/React.createElement("td", null, l.made), /*#__PURE__*/React.createElement("td", null, l.goal ? l.made >= l.goal ? "✓" : l.goal - l.made : "—"), /*#__PURE__*/React.createElement("td", null, l.price ? money(l.price) : "—"), /*#__PURE__*/React.createElement("td", null, l.price && l.goal ? money(l.goal * l.price) : "—"), /*#__PURE__*/React.createElement("td", null, l.price && l.made ? money(l.made * l.price) : "—")))), /*#__PURE__*/React.createElement("tfoot", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", null, "Total"), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, T.goal), /*#__PURE__*/React.createElement("td", null, T.made), /*#__PURE__*/React.createElement("td", null, Math.max(0, T.goal - T.made)), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, money(T.plan)), /*#__PURE__*/React.createElement("td", null, money(T.val)))))));
+    }, /*#__PURE__*/React.createElement("td", null, l.name), /*#__PURE__*/React.createElement("td", null, OWNER_LABEL[l.owner]), /*#__PURE__*/React.createElement("td", null, l.goal || "—"), /*#__PURE__*/React.createElement("td", null, l.made), /*#__PURE__*/React.createElement("td", null, l.goal ? l.made >= l.goal ? "✓" : l.goal - l.made : "—"), /*#__PURE__*/React.createElement("td", null, l.jLeft == null ? "—" : l.jLeft || "✓"), /*#__PURE__*/React.createElement("td", null, l.aLeft == null ? "—" : l.aLeft || "✓"), /*#__PURE__*/React.createElement("td", null, l.price ? money(l.price) : "—"), /*#__PURE__*/React.createElement("td", null, l.price && l.goal ? money(l.goal * l.price) : "—"), /*#__PURE__*/React.createElement("td", null, l.price && l.made ? money(l.made * l.price) : "—")))), /*#__PURE__*/React.createElement("tfoot", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", null, "Total"), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, T.goal), /*#__PURE__*/React.createElement("td", null, T.made), /*#__PURE__*/React.createElement("td", null, Math.max(0, T.goal - T.made)), /*#__PURE__*/React.createElement("td", null, T.jLeft), /*#__PURE__*/React.createElement("td", null, T.aLeft), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, money(T.plan)), /*#__PURE__*/React.createElement("td", null, money(T.val)))))));
   }
   function BoothGoals({
     app
@@ -561,10 +573,10 @@
         onClick: () => setEd(null)
       }, "Cancel")));
     };
-    const counter = (who, name, k, n, can) => /*#__PURE__*/React.createElement("div", {
+    const counter = (who, name, k, n, can, mine) => /*#__PURE__*/React.createElement("div", {
       className: "cnt",
       key: who
-    }, /*#__PURE__*/React.createElement("span", null, name), /*#__PURE__*/React.createElement("button", {
+    }, /*#__PURE__*/React.createElement("span", null, name, mine > 0 && /*#__PURE__*/React.createElement("small", null, n >= mine ? `${mine} of ${mine} ✓` : `of ${mine} · ${mine - n} left`)), /*#__PURE__*/React.createElement("button", {
       disabled: !can,
       title: can ? "" : `${name} counts in her own app`,
       onClick: () => bump(who, k, n - 1)
@@ -652,7 +664,7 @@
           style: {
             width: `${goal ? Math.min(100, made / goal * 100) : 0}%`
           }
-        })), own !== "jen" && counter("ali", "Alison", k, a, canAli), own !== "alison" && counter("jen", "Jen", k, j, canJen), +s.price > 0 && goal > 0 && /*#__PURE__*/React.createElement("div", {
+        })), own !== "jen" && counter("ali", "Alison", k, a, canAli, share(goal, own, "alison")), own !== "alison" && counter("jen", "Jen", k, j, canJen, share(goal, own, "jen")), +s.price > 0 && goal > 0 && /*#__PURE__*/React.createElement("div", {
           className: "val"
         }, "Goal value ", money(goal * s.price)));
       }), /*#__PURE__*/React.createElement(Note, {
