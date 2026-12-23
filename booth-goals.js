@@ -142,6 +142,9 @@
 .bgz .cnt small{display:block;font-size:11px;color:var(--mut);line-height:1.2}
 .bgz .cnt span{line-height:1.2}
 .bgz .val{font-size:11px;color:var(--mut);margin-top:2px}
+.bgz .pid{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:10px;color:var(--mut);margin-top:3px}
+.bgz .pid code{font-family:ui-monospace,Menlo,monospace;font-size:10px;user-select:all;word-break:break-all}
+.bgz small.pid{display:block;font-family:ui-monospace,Menlo,monospace}
 .bgz .note{font:inherit;background:none;border:none;text-align:left;font-size:12px;color:var(--mut);cursor:pointer;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bgz textarea.notes{width:100%;font-size:13px}
 .bgz .swap{display:flex;flex-wrap:wrap;gap:4px;border-top:1px solid var(--line);padding-top:6px}
@@ -626,7 +629,7 @@
         }, "➕ Create “", want, "” in Hen House"), pickList(hhProds, want).map(p => /*#__PURE__*/React.createElement("option", {
           key: p.id,
           value: p.id
-        }, p.name, p.sizeLabel ? ` – ${p.sizeLabel}` : "", " · ", +p.stock || 0, " in stock", linkedIds.has("h:" + p.id) && p.id !== row.jenId ? " · used by another goal" : "")))), own !== "jen" && /*#__PURE__*/React.createElement("label", {
+        }, p.name, p.sizeLabel ? ` – ${p.sizeLabel}` : "", " · ", +p.stock || 0, " in stock · ID ", p.id, linkedIds.has("h:" + p.id) && p.id !== row.jenId ? " · used by another goal" : "")))), own !== "jen" && /*#__PURE__*/React.createElement("label", {
           className: "fld",
           style: {
             flex: 1,
@@ -644,7 +647,7 @@
         }, "➕ Create “", want, "” in Timber & Twine"), pickList(ttP, want).map(p => /*#__PURE__*/React.createElement("option", {
           key: p.id,
           value: p.id
-        }, p.name, " · ", +p.stock || 0, " in stock", linkedIds.has("t:" + p.id) && p.id !== row.aliId ? " · used by another goal" : "")))));
+        }, p.name, " · ", +p.stock || 0, " in stock · ID ", p.id, linkedIds.has("t:" + p.id) && p.id !== row.aliId ? " · used by another goal" : "")))));
       };
       const save = async () => {
         if (busy) return;
@@ -1115,7 +1118,9 @@
           key: x.key
         }, /*#__PURE__*/React.createElement("div", {
           className: "what"
-        }, /*#__PURE__*/React.createElement("b", null, x.name), /*#__PURE__*/React.createElement("small", null, x.cat || "Other", gl ? ` · already a goal: ${gl.name}` : "")), x.jen.length > 0 && /*#__PURE__*/React.createElement("span", {
+        }, /*#__PURE__*/React.createElement("b", null, x.name), /*#__PURE__*/React.createElement("small", null, x.cat || "Other", gl ? ` · already a goal: ${gl.name}` : ""), /*#__PURE__*/React.createElement("small", {
+          className: "pid"
+        }, [...x.jen.map(r => `Jen ${r.label ? r.label + " " : ""}ID ${r.p.id}`), ...x.ali.map(r => `Alison ${r.label ? r.label + " " : ""}ID ${r.p.id}`)].join(" · "))), x.jen.length > 0 && /*#__PURE__*/React.createElement("span", {
           className: "chip jen"
         }, "Jen ✓", sz("jen").length ? ` · ${sz("jen").join(", ")}` : ""), x.ali.length > 0 && /*#__PURE__*/React.createElement("span", {
           className: "chip alison"
@@ -1222,7 +1227,9 @@
           }
         })), own !== "jen" && counter("ali", "Alison", k, s, st.a, canAli, share(goal, own, "alison"), st.aLinked, st.aMissing), own !== "alison" && counter("jen", "Jen", k, s, st.j, canJen, share(goal, own, "jen"), st.jLinked, st.jMissing), +s.price > 0 && goal > 0 && /*#__PURE__*/React.createElement("div", {
           className: "val"
-        }, "Goal value ", money(goal * s.price)));
+        }, "Goal value ", money(goal * s.price)), /*#__PURE__*/React.createElement("div", {
+          className: "pid"
+        }, own !== "alison" && /*#__PURE__*/React.createElement("span", null, "Jen: ", s.jenId ? /*#__PURE__*/React.createElement("code", null, s.jenId) : "not linked"), own !== "jen" && /*#__PURE__*/React.createElement("span", null, "Alison: ", s.aliId ? /*#__PURE__*/React.createElement("code", null, s.aliId) : "not linked")));
       }), /*#__PURE__*/React.createElement(Note, {
         value: i.notes || "",
         onSave: v => updItem(i.id, it => ({
