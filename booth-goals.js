@@ -234,7 +234,7 @@
   }
 
   // Name matching for "Add from catalog": "Leggy Frogs" and "leggy frog" are the same product.
-  const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").map(w => w.replace(/(es|s)$/, "")).join(" ");
+  const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").map(w => w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w).join(" ");
   const localDay = iso => {
     const d = iso ? new Date(iso) : new Date();
     return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -892,70 +892,173 @@
     };
 
     /* ---------- "Add from catalog": both catalogs side by side, matched by name ---------- */
+    // "Leggy Frog - Giant" → base "Leggy Frog", size "Giant". Hen House's own size groups (grp/sizeLabel) win.
+    const split = (name, grp, sizeLabel) => {
+      if ((grp || "").trim()) return [grp.trim(), (sizeLabel || name || "").trim()];
+      const m = String(name || "").match(/^(.*\S)\s+[-–]\s+(\S.*)$/);
+      return m ? [m[1], m[2]] : [String(name || "").trim(), ""];
+    };
+    // Link one goal row to a product. Counts already typed in for that row move into the product's stock.
+    async function attach(item, row, who, prodId, now) {
+      const f = who === "jen" ? "jenId" : "aliId",
+        at = who === "jen" ? "jenAt" : "aliAt";
+      if (row[f]) return row;
+      const k = key(ev.id, item.id, row.id),
+        manual = (who === "jen" ? jen[k] : ali[k]) || 0;
+      if (manual > 0) {
+        if (who === "jen") await adjHH(prodId, manual);else await adjTT(prodId, manual);
+        await setManual(who, k, 0);
+      }
+      return {
+        ...row,
+        [f]: prodId,
+        [at]: now
+      };
+    }
     const catalogPanel = () => {
       const groups = {};
-      const put = (k, f) => {
-        groups[k] = groups[k] || {
-          key: k
+      const put = (who, p, nm, grp, sl, c) => {
+        const [base, label] = split(nm, grp, sl),
+          k = norm(base);
+        const x = groups[k] = groups[k] || {
+          key: k,
+          name: base,
+          cat: c,
+          jen: [],
+          ali: []
         };
-        f(groups[k]);
-      };
-      // Hen House size groups come over as one goal with sizes.
-      hhProds.filter(p => p.active !== false && !linkedIds.has("h:" + p.id)).forEach(p => {
-        if ((p.grp || "").trim()) put("g:" + norm(p.grp), x => {
-          x.name = x.name || p.grp.trim();
-          x.cat = x.cat || p.cat;
-          x.hhSizes = [...(x.hhSizes || []), p];
-        });else put(norm(p.name), x => {
-          x.name = x.name || p.name;
-          x.cat = x.cat || p.cat;
-          x.hh = x.hh || p;
+        x.cat = x.cat || c;
+        x[who].push({
+          p,
+          label
         });
-      });
-      ttP.filter(p => !linkedIds.has("t:" + p.id)).forEach(p => put(norm(p.name), x => {
-        x.name = x.name || p.name;
-        x.cat = x.cat || p.category;
-        x.tt = x.tt || p;
-      }));
+      };
+      hhProds.filter(p => p.active !== false && !linkedIds.has("h:" + p.id)).forEach(p => put("jen", p, p.name, p.grp, p.sizeLabel, p.cat));
+      ttP.filter(p => !linkedIds.has("t:" + p.id)).forEach(p => put("ali", p, p.name, "", "", p.category));
       const t = (cat || "").trim().toLowerCase();
       const types = [...new Set(Object.values(groups).map(x => x.cat || "Other"))].sort();
       const tp = types.includes(catType) ? catType : "";
-      const list = Object.values(groups).filter(x => !tp || (x.cat || "Other") === tp).filter(x => !t || [x.name, x.cat].join(" ").toLowerCase().includes(t)).filter(x => app === "hh" ? x.hh || x.hhSizes : app === "tt" ? x.tt : true).sort((a, b) => !!(b.tt && (b.hh || b.hhSizes)) - !!(a.tt && (a.hh || a.hhSizes)) || String(a.name).localeCompare(String(b.name)));
-      const add = async x => {
-        const now = new Date().toISOString(),
-          hasJ = !!(x.hh || x.hhSizes),
-          hasA = !!x.tt;
-        const item = {
-          id: "item-" + rid(),
-          name: x.name,
-          category: x.cat || "Other",
-          owner: hasJ && hasA ? "joint" : hasJ ? "jen" : "alison",
-          goal: 0,
-          price: 0,
-          sizes: []
+      const goalFor = x => ev.items.find(i => norm(i.name) === x.key);
+      const list = Object.values(groups).filter(x => !tp || (x.cat || "Other") === tp).filter(x => !t || [x.name, x.cat].join(" ").toLowerCase().includes(t)).filter(x => app === "hh" ? x.jen.length : app === "tt" ? x.ali.length : true).sort((a, b) => !!(b.jen.length && b.ali.length) - !!(a.jen.length && a.ali.length) || a.name.localeCompare(b.name));
+      // Rows for a set of products: one row per size name; a product with no size becomes "Regular" when the other side has sizes.
+      const plan = x => {
+        const sized = [...x.jen, ...x.ali].some(r => r.label);
+        const byLabel = {};
+        ["jen", "ali"].forEach(who => x[who].forEach(r => {
+          const l = r.label || (sized ? "Regular" : "");
+          const k2 = norm(l);
+          (byLabel[k2] = byLabel[k2] || {
+            label: l
+          })[who] = byLabel[k2][who] || r.p;
+        }));
+        return {
+          sized,
+          rows: Object.values(byLabel)
         };
-        if (x.hhSizes) item.sizes = x.hhSizes.map(p => ({
-          id: "size-" + rid(),
-          label: p.sizeLabel || p.name,
-          goal: 0,
-          price: +p.price || 0,
-          jenId: p.id,
-          jenAt: now
-        }));else {
-          item.price = +(x.hh && x.hh.price || x.tt && x.tt.price || 0);
-          if (x.hh) {
-            item.jenId = x.hh.id;
-            item.jenAt = now;
+      };
+      const add = async x => {
+        if (busy) return;
+        setBusy(true);
+        try {
+          const now = new Date().toISOString(),
+            {
+              sized,
+              rows: pr
+            } = plan(x),
+            existing = goalFor(x);
+          if (existing) {
+            let item = JSON.parse(JSON.stringify(existing));
+            if (!sized && !(item.sizes || []).length) {
+              let row = {
+                id: "_",
+                jenId: item.jenId,
+                aliId: item.aliId,
+                jenAt: item.jenAt,
+                aliAt: item.aliAt
+              };
+              if (pr[0].jen && ownerOf(item) !== "alison") row = await attach(item, row, "jen", pr[0].jen.id, now);
+              if (pr[0].ali && ownerOf(item) !== "jen") row = await attach(item, row, "ali", pr[0].ali.id, now);
+              item = {
+                ...item,
+                jenId: row.jenId,
+                aliId: row.aliId,
+                jenAt: row.jenAt,
+                aliAt: row.aliAt
+              };
+            } else if (!(item.sizes || []).length) {
+              toast(`${item.name} has no sizes yet. Use ✎ to split it into sizes first, then link each one.`);
+              setBusy(false);
+              return;
+            } else {
+              const sizes = [...item.sizes];
+              for (const r of pr) {
+                let n = sizes.findIndex(z => norm(z.label) === norm(r.label));
+                if (n < 0) {
+                  sizes.push({
+                    id: "size-" + rid(),
+                    label: r.label || "Regular",
+                    goal: 0,
+                    price: +(r.jen || r.ali).price || 0
+                  });
+                  n = sizes.length - 1;
+                }
+                if (r.jen) sizes[n] = await attach(item, sizes[n], "jen", r.jen.id, now);
+                if (r.ali) sizes[n] = await attach(item, sizes[n], "ali", r.ali.id, now);
+              }
+              item.sizes = sizes;
+            }
+            const hasJ = rows(item).some(z => z.jenId),
+              hasA = rows(item).some(z => z.aliId);
+            if (ownerOf(item) !== "joint" && hasJ && hasA) item.owner = "joint";
+            if (await updItem(item.id, () => item)) toast(`Linked ${item.name} to inventory.`);
+          } else {
+            const hasJ = x.jen.length > 0,
+              hasA = x.ali.length > 0;
+            const item = {
+              id: "item-" + rid(),
+              name: x.name,
+              category: x.cat || "Other",
+              owner: hasJ && hasA ? "joint" : hasJ ? "jen" : "alison",
+              goal: 0,
+              price: 0,
+              sizes: []
+            };
+            if (sized) item.sizes = pr.map(r => ({
+              id: "size-" + rid(),
+              label: r.label,
+              goal: 0,
+              price: +(r.jen || r.ali).price || 0,
+              ...(r.jen ? {
+                jenId: r.jen.id,
+                jenAt: now
+              } : {}),
+              ...(r.ali ? {
+                aliId: r.ali.id,
+                aliAt: now
+              } : {})
+            }));else {
+              const r = pr[0];
+              item.price = +(r.jen || r.ali).price || 0;
+              if (r.jen) {
+                item.jenId = r.jen.id;
+                item.jenAt = now;
+              }
+              if (r.ali) {
+                item.aliId = r.ali.id;
+                item.aliAt = now;
+              }
+            }
+            if (await saveEv(e => ({
+              ...e,
+              items: [...e.items, item]
+            }))) toast(`${x.name} added. Set its goal on the tile.`);
           }
-          if (x.tt) {
-            item.aliId = x.tt.id;
-            item.aliAt = now;
-          }
+          await loadSold(null);
+        } catch (er) {
+          toast("Couldn't update inventory. Check signal and try again.");
         }
-        if (await saveEv(e => ({
-          ...e,
-          items: [...e.items, item]
-        }))) toast(`${x.name} added. Set its goal on the tile.`);
+        setBusy(false);
+        load();
       };
       return /*#__PURE__*/React.createElement("div", {
         className: "wide",
@@ -972,7 +1075,7 @@
         onClick: () => setCat(null)
       }, "Close")), /*#__PURE__*/React.createElement("p", {
         className: "hint"
-      }, "Products from both catalogs. Ones with the same name in both are paired into one joint goal. Only what you add here shows in Booth Goals."), /*#__PURE__*/React.createElement("div", {
+      }, "Products from both catalogs, grouped by name with their sizes. If it's already a goal, “Link to goal” connects it instead of adding a second one. Only what you add here shows in Booth Goals."), /*#__PURE__*/React.createElement("div", {
         className: "line"
       }, /*#__PURE__*/React.createElement("select", {
         value: tp,
@@ -992,7 +1095,7 @@
       })), /*#__PURE__*/React.createElement("div", {
         className: "ylist",
         style: {
-          maxHeight: 360,
+          maxHeight: 380,
           overflow: "auto"
         }
       }, !list.length && /*#__PURE__*/React.createElement("p", {
@@ -1000,19 +1103,24 @@
         style: {
           padding: "10px 0"
         }
-      }, "Nothing left to add", t ? " that matches" : "", "."), list.slice(0, 200).map(x => /*#__PURE__*/React.createElement("div", {
-        className: "yrow",
-        key: x.key
-      }, /*#__PURE__*/React.createElement("div", {
-        className: "what"
-      }, /*#__PURE__*/React.createElement("b", null, x.name), /*#__PURE__*/React.createElement("small", null, x.cat || "Other", x.hhSizes ? ` · sizes: ${x.hhSizes.map(p => p.sizeLabel || p.name).join(", ")}` : "")), (x.hh || x.hhSizes) && /*#__PURE__*/React.createElement("span", {
-        className: "chip jen"
-      }, "Jen ✓"), x.tt && /*#__PURE__*/React.createElement("span", {
-        className: "chip alison"
-      }, "Alison ✓"), /*#__PURE__*/React.createElement("button", {
-        className: "btn",
-        onClick: () => add(x)
-      }, "+ Add")))));
+      }, "Nothing left to add", t ? " that matches" : "", "."), list.slice(0, 200).map(x => {
+        const gl = goalFor(x),
+          sz = who => x[who].map(r => r.label).filter(Boolean);
+        return /*#__PURE__*/React.createElement("div", {
+          className: "yrow",
+          key: x.key
+        }, /*#__PURE__*/React.createElement("div", {
+          className: "what"
+        }, /*#__PURE__*/React.createElement("b", null, x.name), /*#__PURE__*/React.createElement("small", null, x.cat || "Other", gl ? ` · already a goal: ${gl.name}` : "")), x.jen.length > 0 && /*#__PURE__*/React.createElement("span", {
+          className: "chip jen"
+        }, "Jen ✓", sz("jen").length ? ` · ${sz("jen").join(", ")}` : ""), x.ali.length > 0 && /*#__PURE__*/React.createElement("span", {
+          className: "chip alison"
+        }, "Alison ✓", sz("ali").length ? ` · ${sz("ali").join(", ")}` : ""), /*#__PURE__*/React.createElement("button", {
+          className: "btn",
+          disabled: busy,
+          onClick: () => add(x)
+        }, gl ? "🔗 Link to goal" : "+ Add"));
+      })));
     };
     const counter = (who, name, k, s, n, can, mine, linked, missing) => /*#__PURE__*/React.createElement("div", {
       className: "cnt",
