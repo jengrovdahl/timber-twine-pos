@@ -267,6 +267,7 @@
     const [sortBy, setSortBy] = useState(() => LS.get("sort_" + app, "added"));
     const [ed, setEd] = useState(null);
     const [cat, setCat] = useState(null); // "Add from catalog" panel search text, or null when closed
+    const [catType, setCatType] = useState("Crochet");
     const [busy, setBusy] = useState(false);
     const toast = m => {
       setMsg(m);
@@ -555,7 +556,7 @@
         }]
       }))) pickEv(id);
     }
-    const style = /*#__PURE__*/React.createElement("style", null, CSS);
+    const style = /*#__PURE__*/React.createElement("style", null, CSS + YCSS);
     if (!ev) return /*#__PURE__*/React.createElement("div", {
       className: "bgz"
     }, style, /*#__PURE__*/React.createElement("p", {
@@ -917,7 +918,9 @@
         x.tt = x.tt || p;
       }));
       const t = (cat || "").trim().toLowerCase();
-      const list = Object.values(groups).filter(x => !t || [x.name, x.cat].join(" ").toLowerCase().includes(t)).filter(x => app === "hh" ? x.hh || x.hhSizes : app === "tt" ? x.tt : true).sort((a, b) => !!(b.tt && (b.hh || b.hhSizes)) - !!(a.tt && (a.hh || a.hhSizes)) || String(a.name).localeCompare(String(b.name)));
+      const types = [...new Set(Object.values(groups).map(x => x.cat || "Other"))].sort();
+      const tp = types.includes(catType) ? catType : "";
+      const list = Object.values(groups).filter(x => !tp || (x.cat || "Other") === tp).filter(x => !t || [x.name, x.cat].join(" ").toLowerCase().includes(t)).filter(x => app === "hh" ? x.hh || x.hhSizes : app === "tt" ? x.tt : true).sort((a, b) => !!(b.tt && (b.hh || b.hhSizes)) - !!(a.tt && (a.hh || a.hhSizes)) || String(a.name).localeCompare(String(b.name)));
       const add = async x => {
         const now = new Date().toISOString(),
           hasJ = !!(x.hh || x.hhSizes),
@@ -971,7 +974,15 @@
         className: "hint"
       }, "Products from both catalogs. Ones with the same name in both are paired into one joint goal. Only what you add here shows in Booth Goals."), /*#__PURE__*/React.createElement("div", {
         className: "line"
-      }, /*#__PURE__*/React.createElement("input", {
+      }, /*#__PURE__*/React.createElement("select", {
+        value: tp,
+        onChange: e => setCatType(e.target.value)
+      }, /*#__PURE__*/React.createElement("option", {
+        value: ""
+      }, "All types"), types.map(c => /*#__PURE__*/React.createElement("option", {
+        key: c,
+        value: c
+      }, c))), /*#__PURE__*/React.createElement("input", {
         className: "search",
         type: "search",
         autoFocus: true,
