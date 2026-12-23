@@ -908,8 +908,7 @@
       })
     }));
     const formEl = () => {
-      const f = ed.from,
-        t = other(f);
+      const f = ed.from;
       return /*#__PURE__*/React.createElement("div", {
         className: "wide form",
         style: {
@@ -960,11 +959,11 @@
         min: 120
       }), fld("bought", "Date originally bought", {
         type: "date"
-      }), fld("given", `Date given to ${NAME[t]}`, {
+      }), fld("given", "Date handed over", {
         type: "date"
       })), /*#__PURE__*/React.createElement("div", {
         className: "line"
-      }, fld("paid", `Date ${NAME[f]} was paid back`, {
+      }, fld("paid", "Date paid back", {
         type: "date"
       }), fld("paidFor", "Paid in which settle-up", {
         flex: 2,
@@ -985,7 +984,7 @@
         style: {
           color: "var(--ink)"
         }
-      }, money(tot(ed))), ". Leave “Date given” blank until ", NAME[t], " has it, and “Date paid back” blank until it's settled."), /*#__PURE__*/React.createElement("div", {
+      }, money(tot(ed))), ". Leave “Date handed over” blank until the yarn changes hands, and “Date paid back” blank until it's settled."), /*#__PURE__*/React.createElement("div", {
         className: "line",
         style: {
           marginBottom: 0
