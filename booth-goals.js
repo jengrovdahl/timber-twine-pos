@@ -927,7 +927,7 @@
           flex: 2,
           minWidth: 220
         }
-      }, "Who gave it", /*#__PURE__*/React.createElement("select", {
+      }, "Transfer", /*#__PURE__*/React.createElement("select", {
         value: f,
         onChange: e => setEd({
           ...ed,
@@ -935,9 +935,9 @@
         })
       }, /*#__PURE__*/React.createElement("option", {
         value: "jen"
-      }, "Jen gave it to Alison"), /*#__PURE__*/React.createElement("option", {
+      }, "From Jen to Alison"), /*#__PURE__*/React.createElement("option", {
         value: "alison"
-      }, "Alison gave it to Jen")))), /*#__PURE__*/React.createElement("div", {
+      }, "From Alison to Jen")))), /*#__PURE__*/React.createElement("div", {
         className: "line"
       }, fld("yarn", "Yarn", {
         flex: 2,
@@ -959,13 +959,13 @@
         min: 120
       }), fld("bought", "Date originally bought", {
         type: "date"
-      }), fld("given", "Date handed over", {
+      }), fld("given", "Date transferred", {
         type: "date"
       })), /*#__PURE__*/React.createElement("div", {
         className: "line"
-      }, fld("paid", "Date paid back", {
+      }, fld("paid", "Date reimbursed", {
         type: "date"
-      }), fld("paidFor", "Paid in which settle-up", {
+      }), fld("paidFor", "Reimbursed in settle-up", {
         flex: 2,
         min: 180,
         ph: "e.g. MCFF 2027 settle-up"
@@ -984,7 +984,7 @@
         style: {
           color: "var(--ink)"
         }
-      }, money(tot(ed))), ". Leave “Date handed over” blank until the yarn changes hands, and “Date paid back” blank until it's settled."), /*#__PURE__*/React.createElement("div", {
+      }, money(tot(ed))), ". Leave “Date transferred” blank until the yarn is transferred, and “Date reimbursed” blank until it is settled."), /*#__PURE__*/React.createElement("div", {
         className: "line",
         style: {
           marginBottom: 0
@@ -1035,15 +1035,15 @@
       onClick: load
     }, "↻ Refresh")), /*#__PURE__*/React.createElement("p", {
       className: "hint"
-    }, "Yarn one of you handed over from your own stash. Mark it paid when you settle up. The same list shows in all three apps."), err && /*#__PURE__*/React.createElement("p", {
+    }, "Yarn transferred from one person's stash to the other. Mark it reimbursed when you settle up. The same list shows in all three apps."), err && /*#__PURE__*/React.createElement("p", {
       className: "err"
     }, err), /*#__PURE__*/React.createElement("div", {
       className: "ycards"
     }, /*#__PURE__*/React.createElement("div", {
       className: "net"
-    }, /*#__PURE__*/React.createElement("span", null, "Net owed"), /*#__PURE__*/React.createElement("b", null, netLine[1] ? money(netLine[1]) : "$0.00"), /*#__PURE__*/React.createElement("small", null, netLine[0])), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Alison owes Jen"), /*#__PURE__*/React.createElement("b", null, money(owedToJen)), /*#__PURE__*/React.createElement("small", null, sk(owed.filter(r => from(r) === "jen")), " skeins not paid back")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Jen owes Alison"), /*#__PURE__*/React.createElement("b", null, money(owedToAli)), /*#__PURE__*/React.createElement("small", null, sk(owed.filter(r => from(r) === "alison")), " skeins not paid back")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Paid back"), /*#__PURE__*/React.createElement("b", null, money(sum(paid))), /*#__PURE__*/React.createElement("small", null, paid.length, " entries")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Not given yet"), /*#__PURE__*/React.createElement("b", null, money(sum(notGiven))), /*#__PURE__*/React.createElement("small", null, notGiven.length, " entries"))), ed && !isOld && formEl(), /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement("span", null, "Net owed"), /*#__PURE__*/React.createElement("b", null, netLine[1] ? money(netLine[1]) : "$0.00"), /*#__PURE__*/React.createElement("small", null, netLine[0])), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Alison owes Jen"), /*#__PURE__*/React.createElement("b", null, money(owedToJen)), /*#__PURE__*/React.createElement("small", null, sk(owed.filter(r => from(r) === "jen")), " skeins not paid back")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Jen owes Alison"), /*#__PURE__*/React.createElement("b", null, money(owedToAli)), /*#__PURE__*/React.createElement("small", null, sk(owed.filter(r => from(r) === "alison")), " skeins not paid back")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Reimbursed"), /*#__PURE__*/React.createElement("b", null, money(sum(paid))), /*#__PURE__*/React.createElement("small", null, paid.length, " entries")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Not transferred yet"), /*#__PURE__*/React.createElement("b", null, money(sum(notGiven))), /*#__PURE__*/React.createElement("small", null, notGiven.length, " entries"))), ed && !isOld && formEl(), /*#__PURE__*/React.createElement("div", {
       className: "sort"
-    }, [["all", "All"], ["owed", "Still owed"], ["paid", "Paid back"], ["kept", "Not given yet"]].map(([k, l]) => /*#__PURE__*/React.createElement("button", {
+    }, [["all", "All"], ["owed", "Still owed"], ["paid", "Reimbursed"], ["kept", "Not transferred yet"]].map(([k, l]) => /*#__PURE__*/React.createElement("button", {
       key: k,
       className: show === k ? "on" : "",
       onClick: () => setShow(k)
@@ -1071,7 +1071,7 @@
         className: "chip " + f
       }, NAME[f], " → ", NAME[t]), /*#__PURE__*/React.createElement("span", {
         className: "chip " + (r.paid ? "paid" : r.given ? "owed" : "")
-      }, r.paid ? `Paid ${r.paid}${r.paidFor ? " · " + r.paidFor : ""}` : r.given ? `${NAME[t]} owes · given ${r.given}` : "Not given yet"), /*#__PURE__*/React.createElement("span", {
+      }, r.paid ? `Reimbursed ${r.paid}${r.paidFor ? " · " + r.paidFor : ""}` : r.given ? `${NAME[t]} owes · transferred ${r.given}` : "Not transferred yet"), /*#__PURE__*/React.createElement("span", {
         className: "yamt"
       }, money(tot(r))), !r.paid && /*#__PURE__*/React.createElement("button", {
         className: "btn",
@@ -1079,7 +1079,7 @@
           ...x,
           paid: localDate()
         } : x))
-      }, "✓ Mark paid"), /*#__PURE__*/React.createElement("button", {
+      }, "✓ Mark reimbursed"), /*#__PURE__*/React.createElement("button", {
         className: "btn",
         onClick: () => open(r)
       }, "✎ Edit"));
