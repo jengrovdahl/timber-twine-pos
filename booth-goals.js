@@ -126,7 +126,12 @@
 .bgz .ico{width:30px;height:30px;flex:none;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font-size:14px;padding:0}
 .bgz .row{display:block;grid-template-columns:none;gap:0;border-top:1px dashed var(--line);padding-top:6px}
 .bgz .row.first{border-top:none;padding-top:0}
-.bgz .size{font-weight:700;font-size:13px;margin-bottom:2px}
+.bgz .size{font-weight:700;font-size:13px;margin-bottom:2px;display:flex;align-items:center;gap:6px}
+.bgz .grip{cursor:grab;touch-action:none;user-select:none;color:var(--mut);font-size:16px;line-height:1;padding:2px 4px;border-radius:6px}
+.bgz .grip:hover{background:#f1ebdf}
+.bgz .row.dragging{opacity:.4}
+.bgz .row.drop-above{box-shadow:0 -3px 0 var(--wal)}
+.bgz .row.drop-below{box-shadow:0 3px 0 var(--wal)}
 .bgz .nums{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;align-items:end}
 .bgz .nums label,.bgz .nums div{display:flex;flex-direction:column;font-size:10px;text-transform:uppercase;letter-spacing:.03em;color:var(--mut)}
 .bgz .nums input{width:100%;padding:4px 4px;font-size:14px;font-weight:700}
@@ -274,6 +279,8 @@
     const [cat, setCat] = useState(null); // "Add from catalog" panel search text, or null when closed
     const [catType, setCatType] = useState("Crochet");
     const [busy, setBusy] = useState(false);
+    const [drag, setDrag] = useState(null); // { itemId, from, over } while a size is being dragged
+
     const toast = m => {
       setMsg(m);
       clearTimeout(toast.t);
@@ -1188,6 +1195,54 @@
         }, gl ? "🔗 Link to goal" : "+ Add"));
       })));
     };
+
+    // Drag a size by its ⠿ handle to reorder it inside its tile. Pointer events, so it works with touch and mouse.
+    const startDrag = (e, item, from) => {
+      e.preventDefault();
+      const tileEl = e.currentTarget.closest(".tile"),
+        handle = e.currentTarget;
+      const rects = () => [...tileEl.querySelectorAll(":scope > .row")].map(r => r.getBoundingClientRect());
+      let over = from;
+      setDrag({
+        itemId: item.id,
+        from,
+        over
+      });
+      try {
+        handle.setPointerCapture(e.pointerId);
+      } catch (er) {}
+      const move = ev => {
+        const rs = rects();
+        let n = rs.findIndex(r => ev.clientY < r.top + r.height / 2);
+        if (n < 0) n = rs.length - 1;
+        if (n !== over) {
+          over = n;
+          setDrag({
+            itemId: item.id,
+            from,
+            over
+          });
+        }
+      };
+      const up = () => {
+        handle.removeEventListener("pointermove", move);
+        handle.removeEventListener("pointerup", up);
+        handle.removeEventListener("pointercancel", up);
+        setDrag(null);
+        if (over !== from) updItem(item.id, it => {
+          const a = [...(it.sizes || [])];
+          const [m] = a.splice(from, 1);
+          a.splice(over, 0, m);
+          return {
+            ...it,
+            sizes: a
+          };
+        });
+      };
+      handle.addEventListener("pointermove", move);
+      handle.addEventListener("pointerup", up);
+      handle.addEventListener("pointercancel", up);
+    };
     const counter = (who, name, k, s, n, can, mine, linked, missing) => /*#__PURE__*/React.createElement("div", {
       className: "cnt",
       key: who
@@ -1280,11 +1335,15 @@
           }
         });
         return /*#__PURE__*/React.createElement("div", {
-          className: "row" + (n ? "" : " first"),
+          className: "row" + (n ? "" : " first") + (drag && drag.itemId === i.id ? (drag.from === n ? " dragging" : "") + (drag.over === n && drag.from !== n ? drag.over < drag.from ? " drop-above" : " drop-below" : "") : ""),
           key: s.id
         }, !s.whole && /*#__PURE__*/React.createElement("div", {
           className: "size"
-        }, s.label), /*#__PURE__*/React.createElement("div", {
+        }, (i.sizes || []).length > 1 && /*#__PURE__*/React.createElement("span", {
+          className: "grip",
+          title: "Drag to reorder",
+          onPointerDown: e => startDrag(e, i, n)
+        }, "⠿"), s.label), /*#__PURE__*/React.createElement("div", {
           className: "nums"
         }, /*#__PURE__*/React.createElement("label", null, "Goal", field("goal", goal, "0")), /*#__PURE__*/React.createElement("label", null, "Price", field("price", st.price, "$", 0.5)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Made"), /*#__PURE__*/React.createElement("b", null, made)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Sold"), /*#__PURE__*/React.createElement("b", null, st.sold == null ? "—" : st.sold)), /*#__PURE__*/React.createElement("div", {
           className: done ? "ok" : ""
