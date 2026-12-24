@@ -200,7 +200,7 @@
         j,
         a,
         sold: st.sold,
-        price: +s.price || 0,
+        price: st.price,
         jLeft: jg ? Math.max(0, jg - j) : null,
         aLeft: ag ? Math.max(0, ag - a) : null
       });
@@ -413,11 +413,16 @@
         js = hhSales.reduce((t, sale) => String(sale.date || "") >= since ? t + (sale.items || []).filter(it => it.id === s.jenId).reduce((u, it) => u + (+it.qty || 0), 0) : t, 0);
       }
       if (s.aliId) as = ttSold[s.aliId] || 0;
+      // Linked rows take their price from the product (Jen's first), so goal and catalog never disagree.
+      const price = jp ? +jp.price || 0 : ap ? +ap.price || 0 : +s.price || 0;
+      const priceNote = jp && ap && Math.abs((+jp.price || 0) - (+ap.price || 0)) > 0.001 ? `Alison's price is ${money(ap.price)}` : "";
       return {
         j,
         a,
         js,
         as,
+        price,
+        priceNote,
         sold: js == null && as == null ? null : (js || 0) + (as || 0),
         jLinked: !!s.jenId,
         aLinked: !!s.aliId,
@@ -544,6 +549,46 @@
       await loadTT();
       if (onTtChange) onTtChange();
       return r.id;
+    }
+    async function priceHH(id, price) {
+      if (hh) {
+        hh.setProducts(prev => prev.map(p => p.id === id ? {
+          ...p,
+          price
+        } : p));
+        return;
+      }
+      const cur = await kvGet("hhc_prods");
+      if (!Array.isArray(cur)) throw new Error("no products");
+      const next = cur.map(p => p.id === id ? {
+        ...p,
+        price
+      } : p);
+      await kvPut("hhc_prods", next);
+      setHhP(next);
+      LS.set("hh_prods", next);
+    }
+    async function priceTT(id, price) {
+      await getJSON(`${TT}/price`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          id,
+          price
+        })
+      });
+      setTtP(prev => prev.map(p => p.id === id ? {
+        ...p,
+        price
+      } : p));
+      if (onTtChange) onTtChange();
+    }
+    // Price typed in Booth Goals goes to the goal and to every linked product.
+    async function pushPrice(row, price) {
+      if (row.jenId && hhById(row.jenId)) await priceHH(row.jenId, price);
+      if (row.aliId && ttById(row.aliId)) await priceTT(row.aliId, price);
     }
     async function addEvent() {
       const name = (newEv || "").trim();
@@ -708,6 +753,15 @@
             delete item.jenAt;
             delete item.aliAt;
           } else item = await fix(item, old && !(old.sizes || []).length ? old : null, "", item.price, key(ev.id, item.id, "_"));
+          // Prices changed in the form go to the linked products too.
+          const oldRows = old ? rows(old) : [];
+          for (const r of rows(item)) {
+            const before = oldRows.find(z => z.id === r.id),
+              stEff = stat(key(ev.id, item.id, r.id), before || {});
+            const typed = +r.price || 0,
+              was = before ? stEff.price : null;
+            if (typed > 0 && typed !== was) await pushPrice(r, typed);
+          }
           setEd(null);
           await saveEv(x => ({
             ...x,
@@ -1163,13 +1217,21 @@
       }, OWNER_LABEL[own])), /*#__PURE__*/React.createElement("button", {
         className: "ico",
         title: "Edit",
-        onClick: () => setEd(JSON.parse(JSON.stringify({
-          ...i,
-          category: i.category || "",
-          goal: +i.goal || 0,
-          price: +i.price || 0,
-          sizes: i.sizes || []
-        })))
+        onClick: () => {
+          const c = JSON.parse(JSON.stringify({
+            ...i,
+            category: i.category || "",
+            goal: +i.goal || 0,
+            price: +i.price || 0,
+            sizes: i.sizes || []
+          }));
+          const eff = r => stat(key(ev.id, i.id, r.id), r).price;
+          if (c.sizes.length) c.sizes = c.sizes.map(z => ({
+            ...z,
+            price: eff(rows(i).find(r => r.id === z.id))
+          }));else c.price = eff(rows(i)[0]);
+          setEd(c);
+        }
       }, "✎"), /*#__PURE__*/React.createElement("button", {
         className: "ico",
         title: "Delete",
@@ -1195,9 +1257,17 @@
           onKeyDown: e => {
             if (e.key === "Enter") e.target.blur();
           },
-          onBlur: e => {
+          onBlur: async e => {
             const v = name === "price" ? cents(e.target.value) : int0(e.target.value);
             if (v === (+val || 0)) return;
+            if (name === "price") {
+              try {
+                await pushPrice(s, v);
+              } catch (er) {
+                toast("Couldn't update the product price. Try again.");
+                return;
+              }
+            }
             updItem(i.id, it => s.whole ? {
               ...it,
               [name]: v
@@ -1217,7 +1287,7 @@
           className: "size"
         }, s.label), /*#__PURE__*/React.createElement("div", {
           className: "nums"
-        }, /*#__PURE__*/React.createElement("label", null, "Goal", field("goal", goal, "0")), /*#__PURE__*/React.createElement("label", null, "Price", field("price", s.price, "$", 0.5)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Made"), /*#__PURE__*/React.createElement("b", null, made)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Sold"), /*#__PURE__*/React.createElement("b", null, st.sold == null ? "—" : st.sold)), /*#__PURE__*/React.createElement("div", {
+        }, /*#__PURE__*/React.createElement("label", null, "Goal", field("goal", goal, "0")), /*#__PURE__*/React.createElement("label", null, "Price", field("price", st.price, "$", 0.5)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Made"), /*#__PURE__*/React.createElement("b", null, made)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Sold"), /*#__PURE__*/React.createElement("b", null, st.sold == null ? "—" : st.sold)), /*#__PURE__*/React.createElement("div", {
           className: done ? "ok" : ""
         }, /*#__PURE__*/React.createElement("span", null, "Left"), /*#__PURE__*/React.createElement("b", null, goal ? done ? "✓" : goal - made : "—"))), /*#__PURE__*/React.createElement("div", {
           className: "prog"
@@ -1225,9 +1295,14 @@
           style: {
             width: `${goal ? Math.min(100, made / goal * 100) : 0}%`
           }
-        })), own !== "jen" && counter("ali", "Alison", k, s, st.a, canAli, share(goal, own, "alison"), st.aLinked, st.aMissing), own !== "alison" && counter("jen", "Jen", k, s, st.j, canJen, share(goal, own, "jen"), st.jLinked, st.jMissing), +s.price > 0 && goal > 0 && /*#__PURE__*/React.createElement("div", {
+        })), own !== "jen" && counter("ali", "Alison", k, s, st.a, canAli, share(goal, own, "alison"), st.aLinked, st.aMissing), own !== "alison" && counter("jen", "Jen", k, s, st.j, canJen, share(goal, own, "jen"), st.jLinked, st.jMissing), st.price > 0 && goal > 0 && /*#__PURE__*/React.createElement("div", {
           className: "val"
-        }, "Goal value ", money(goal * s.price)), /*#__PURE__*/React.createElement("div", {
+        }, "Goal value ", money(goal * st.price)), st.priceNote && /*#__PURE__*/React.createElement("div", {
+          className: "val",
+          style: {
+            color: "var(--red)"
+          }
+        }, st.priceNote, ". Retype the price to set both."), /*#__PURE__*/React.createElement("div", {
           className: "pid"
         }, own !== "alison" && /*#__PURE__*/React.createElement("span", null, "Jen: ", s.jenId ? /*#__PURE__*/React.createElement("code", null, s.jenId) : "not linked"), own !== "jen" && /*#__PURE__*/React.createElement("span", null, "Alison: ", s.aliId ? /*#__PURE__*/React.createElement("code", null, s.aliId) : "not linked")));
       }), /*#__PURE__*/React.createElement(Note, {
