@@ -151,6 +151,8 @@
 .bgz .swap button{font:inherit;font-size:11px;padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--wal);cursor:pointer}
 .bgz .form .line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .bgz .form label{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:13px}
+.bgz .modalbg{position:fixed;inset:0;background:rgba(42,36,30,.45);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px}
+.bgz .modal{background:var(--card);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);width:100%;max-width:760px;max-height:90vh;overflow:auto;padding:16px 18px}
 .bgz .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9999}
 @media (max-width:640px){.bgz .cards{grid-template-columns:1fr}}
 `;
@@ -782,12 +784,7 @@
       };
       return /*#__PURE__*/React.createElement("div", {
         className: "form"
-      }, e.isNew && /*#__PURE__*/React.createElement("div", {
-        style: {
-          fontWeight: 800,
-          marginBottom: 8
-        }
-      }, "New product"), /*#__PURE__*/React.createElement("div", {
+      }, /*#__PURE__*/React.createElement("div", {
         className: "line"
       }, /*#__PURE__*/React.createElement("input", {
         autoFocus: e.isNew,
@@ -1209,10 +1206,6 @@
     }, "+"));
     const tile = i => {
       const own = ownerOf(i);
-      if (ed && !ed.isNew && ed.id === i.id) return /*#__PURE__*/React.createElement("div", {
-        className: "wide",
-        key: i.id
-      }, editForm());
       return /*#__PURE__*/React.createElement("div", {
         className: "tile " + own,
         key: i.id
@@ -1384,12 +1377,31 @@
       value: q,
       onChange: e => setQ(e.target.value),
       placeholder: "🔍 Search products, notes…"
-    })), cat !== null && catalogPanel(), ed && ed.isNew && /*#__PURE__*/React.createElement("div", {
-      className: "wide",
-      style: {
-        marginBottom: 12
+    })), cat !== null && catalogPanel(), ed && /*#__PURE__*/React.createElement("div", {
+      className: "modalbg",
+      onMouseDown: e => {
+        if (e.target === e.currentTarget && !busy) setEd(null);
       }
-    }, editForm()), /*#__PURE__*/React.createElement("p", {
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "modal",
+      role: "dialog",
+      "aria-label": ed.isNew ? "New product" : `Edit ${ed.name}`
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "line",
+      style: {
+        justifyContent: "space-between",
+        marginBottom: 10
+      }
+    }, /*#__PURE__*/React.createElement("b", {
+      style: {
+        fontSize: 17
+      }
+    }, ed.isNew ? "New product" : `Edit ${ed.name || "product"}`), /*#__PURE__*/React.createElement("button", {
+      className: "ico",
+      title: "Close",
+      disabled: busy,
+      onClick: () => setEd(null)
+    }, "✕")), editForm())), /*#__PURE__*/React.createElement("p", {
       className: "hint"
     }, "Tap + or − to count what you've made. 🔗 means it's linked to that person's inventory: + adds to stock and sales take it out, so Made is what's on hand. Jen counts in Hen House, Alison in Timber & Twine."), err && /*#__PURE__*/React.createElement("p", {
       className: "err"
