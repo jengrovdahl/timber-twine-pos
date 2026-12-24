@@ -124,7 +124,7 @@
 .bgz .own{display:inline-block;margin-top:3px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:#f1ebdf;color:var(--mut)}
 .bgz .own.jen{background:#e6efdf;color:var(--jen)} .bgz .own.alison{background:#f6e4ea;color:#9b4a63}
 .bgz .ico{width:30px;height:30px;flex:none;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font-size:14px;padding:0}
-.bgz .row{display:block;grid-template-columns:none;gap:0;border-top:1px dashed var(--line);padding-top:6px}
+.bgz .row{display:block;grid-template-columns:none;gap:0;border-top:2px solid #b9a17e;margin-top:10px;padding-top:10px}
 .bgz .row.first{border-top:none;padding-top:0}
 .bgz .size{font-weight:700;font-size:13px;margin-bottom:2px;display:flex;align-items:center;gap:6px}
 .bgz .grip{cursor:grab;touch-action:none;user-select:none;color:var(--mut);font-size:16px;line-height:1;padding:2px 4px;border-radius:6px}
