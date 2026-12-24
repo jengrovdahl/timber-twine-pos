@@ -630,6 +630,12 @@
     }));
 
     /* ---------- edit form, with inventory links per row ---------- */
+    // Only offer products of the goal's own type (e.g. Crochet), so honey and breads stay out of the list.
+    const sameType = (c, goalType) => {
+      const a = String(c || "").trim().toLowerCase(),
+        b = String(goalType || "").trim().toLowerCase() || "crochet";
+      return a === b || b.includes("croch") && a.includes("croch");
+    };
     const pickList = (prods, want) => {
       const w = norm(want).split(" ").filter(Boolean);
       const score = p => {
@@ -671,7 +677,7 @@
           value: ""
         }, "Not linked"), /*#__PURE__*/React.createElement("option", {
           value: NEW
-        }, "➕ Create “", want, "” in Hen House"), pickList(hhProds, want).map(p => /*#__PURE__*/React.createElement("option", {
+        }, "➕ Create “", want, "” in Hen House"), pickList(hhProds.filter(p => sameType(p.cat, e.category) || p.id === row.jenId), want).map(p => /*#__PURE__*/React.createElement("option", {
           key: p.id,
           value: p.id
         }, p.name, p.sizeLabel ? ` – ${p.sizeLabel}` : "", " · ", +p.stock || 0, " in stock · ID ", p.id, linkedIds.has("h:" + p.id) && p.id !== row.jenId ? " · used by another goal" : "")))), own !== "jen" && /*#__PURE__*/React.createElement("label", {
@@ -689,7 +695,7 @@
           value: ""
         }, "Not linked"), /*#__PURE__*/React.createElement("option", {
           value: NEW
-        }, "➕ Create “", want, "” in Timber & Twine"), pickList(ttP, want).map(p => /*#__PURE__*/React.createElement("option", {
+        }, "➕ Create “", want, "” in Timber & Twine"), pickList(ttP.filter(p => sameType(p.category, e.category) || p.id === row.aliId), want).map(p => /*#__PURE__*/React.createElement("option", {
           key: p.id,
           value: p.id
         }, p.name, " · ", +p.stock || 0, " in stock · ID ", p.id, linkedIds.has("t:" + p.id) && p.id !== row.aliId ? " · used by another goal" : "")))));
