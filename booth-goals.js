@@ -928,16 +928,20 @@
           sizes: e.sizes.filter((z, m) => m !== n)
         })
       }, "Remove size")), linkRow(s, s.label || `Size ${n + 1}`, patch => setSz(n, patch)))), /*#__PURE__*/React.createElement("button", {
-        className: "lnk",
+        className: "btn",
+        style: {
+          marginTop: 8
+        },
         onClick: () => setEd({
           ...e,
           sizes: [...e.sizes, {
             id: "size-" + rid(),
             label: "",
-            goal: 0
+            goal: 0,
+            price: hasSizes ? 0 : e.price || 0
           }]
         })
-      }, hasSizes ? "+ Add size" : "+ Split into sizes (optional)"), /*#__PURE__*/React.createElement("p", {
+      }, hasSizes ? "+ Add another size" : "+ Add sizes"), /*#__PURE__*/React.createElement("p", {
         className: "hint",
         style: {
           margin: "8px 0 0"
