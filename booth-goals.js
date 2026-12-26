@@ -109,6 +109,13 @@
 .bgz th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--mut);padding:4px 6px;border-bottom:1.5px solid var(--line);white-space:nowrap}
 .bgz td{padding:5px 6px;border-bottom:1px solid var(--line)}
 .bgz tr.done td{color:var(--jen)}
+.bgz tr.grp{cursor:pointer;font-weight:700}
+.bgz tr.grp:hover td{background:#faf6ee}
+.bgz .caret{display:inline-block;width:16px;color:var(--wal)}
+.bgz .nsz{font-size:11px;font-weight:400;color:var(--mut)}
+.bgz tr.sub td{font-size:13px;background:#fcfaf5}
+.bgz tr.sub td:first-child{padding-left:28px}
+.bgz .sumtools{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
 .bgz tfoot td{font-weight:800;border-top:1.5px solid var(--line);border-bottom:none}
 .bgz .sort{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px;font-size:13px;color:var(--mut)}
 .bgz .sort button{font:inherit;font-size:12px;padding:5px 10px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
@@ -188,59 +195,133 @@
     items,
     stat
   }) {
-    const lines = [];
-    items.forEach(i => rows(i).forEach(s => {
-      const k = key(ev.id, i.id, s.id),
-        st = stat(k, s),
-        j = st.j,
-        a = st.a;
+    const [open, setOpen] = useState({}); // products with sizes start collapsed
+    const groups = [];
+    items.forEach(i => {
       const own = ownerOf(i),
-        goal = +s.goal || 0,
-        jg = share(goal, own, "jen"),
-        ag = share(goal, own, "alison");
-      lines.push({
-        k,
-        name: i.name + (s.whole ? "" : ` – ${s.label}`),
-        owner: own,
-        goal,
-        made: j + a,
-        j,
-        a,
-        sold: st.sold,
-        price: st.price,
-        jLeft: jg ? Math.max(0, jg - j) : null,
-        aLeft: ag ? Math.max(0, ag - a) : null
+        lines = [];
+      rows(i).forEach(s => {
+        const k = key(ev.id, i.id, s.id),
+          st = stat(k, s),
+          j = st.j,
+          a = st.a;
+        const goal = +s.goal || 0,
+          jg = share(goal, own, "jen"),
+          ag = share(goal, own, "alison");
+        lines.push({
+          k,
+          name: s.whole ? i.name : s.label,
+          owner: own,
+          goal,
+          made: j + a,
+          j,
+          a,
+          sold: st.sold,
+          price: st.price,
+          jLeft: jg ? Math.max(0, jg - j) : null,
+          aLeft: ag ? Math.max(0, ag - a) : null
+        });
       });
-    }));
-    if (!lines.length) return null;
-    const sum = f => lines.reduce((t, x) => t + f(x), 0);
-    const T = {
-      jLeft: sum(x => x.jLeft || 0),
-      aLeft: sum(x => x.aLeft || 0),
-      goal: sum(x => x.goal),
-      made: sum(x => x.made),
-      sold: sum(x => x.sold || 0),
-      plan: sum(x => x.goal * x.price),
-      val: sum(x => x.made * x.price),
-      a: sum(x => x.a),
-      j: sum(x => x.j),
-      aVal: sum(x => x.a * x.price),
-      jVal: sum(x => x.j * x.price)
-    };
+      groups.push({
+        id: i.id,
+        name: i.name,
+        owner: own,
+        sized: !!(i.sizes && i.sizes.length),
+        lines
+      });
+    });
+    const all = groups.flatMap(g => g.lines);
+    if (!all.length) return null;
+    const sumOf = (ls, f) => ls.reduce((t, x) => t + f(x), 0);
+    const tot = ls => ({
+      goal: sumOf(ls, x => x.goal),
+      made: sumOf(ls, x => x.made),
+      sold: ls.some(x => x.sold != null) ? sumOf(ls, x => x.sold || 0) : null,
+      jLeft: ls.some(x => x.jLeft != null) ? sumOf(ls, x => x.jLeft || 0) : null,
+      aLeft: ls.some(x => x.aLeft != null) ? sumOf(ls, x => x.aLeft || 0) : null,
+      plan: sumOf(ls, x => x.goal * x.price),
+      val: sumOf(ls, x => x.made * x.price),
+      lo: Math.min(...ls.map(x => x.price)),
+      hi: Math.max(...ls.map(x => x.price)),
+      a: sumOf(ls, x => x.a),
+      j: sumOf(ls, x => x.j),
+      aVal: sumOf(ls, x => x.a * x.price),
+      jVal: sumOf(ls, x => x.j * x.price)
+    });
+    const T = tot(all);
+    const left = (goal, made) => goal ? made >= goal ? "✓" : goal - made : "—";
+    const cells = (t, price) => [/*#__PURE__*/React.createElement("td", {
+      key: "g"
+    }, t.goal || "—"), /*#__PURE__*/React.createElement("td", {
+      key: "m"
+    }, t.made), /*#__PURE__*/React.createElement("td", {
+      key: "s"
+    }, t.sold == null ? "—" : t.sold), /*#__PURE__*/React.createElement("td", {
+      key: "l"
+    }, left(t.goal, t.made)), /*#__PURE__*/React.createElement("td", {
+      key: "jl"
+    }, t.jLeft == null ? "—" : t.jLeft || "✓"), /*#__PURE__*/React.createElement("td", {
+      key: "al"
+    }, t.aLeft == null ? "—" : t.aLeft || "✓"), /*#__PURE__*/React.createElement("td", {
+      key: "p"
+    }, price), /*#__PURE__*/React.createElement("td", {
+      key: "pv"
+    }, t.plan ? money(t.plan) : "—"), /*#__PURE__*/React.createElement("td", {
+      key: "mv"
+    }, t.val ? money(t.val) : "—")];
+    const priceText = t => !t.hi ? "—" : t.lo === t.hi ? money(t.lo) : `${money(t.lo)}–${money(t.hi)}`;
     return /*#__PURE__*/React.createElement("div", {
       className: "sum"
     }, /*#__PURE__*/React.createElement("div", {
       className: "cards"
-    }, [["Alison", T.aVal, `${T.a} made · ${T.aLeft} left to make`], ["Jen", T.jVal, `${T.j} made · ${T.jLeft} left to make`], ["Total made", T.val, `${T.made} of ${T.goal} goal · ${T.sold} sold · ${money(T.plan)} planned`]].map(([l, v, s]) => /*#__PURE__*/React.createElement("div", {
+    }, [["Alison", T.aVal, `${T.a} made · ${T.aLeft || 0} left to make`], ["Jen", T.jVal, `${T.j} made · ${T.jLeft || 0} left to make`], ["Total made", T.val, `${T.made} of ${T.goal} goal · ${T.sold || 0} sold · ${money(T.plan)} planned`]].map(([l, v, s]) => /*#__PURE__*/React.createElement("div", {
       key: l
     }, /*#__PURE__*/React.createElement("span", null, l), /*#__PURE__*/React.createElement("b", null, money(v)), /*#__PURE__*/React.createElement("small", null, s)))), /*#__PURE__*/React.createElement("div", {
       className: "tbl"
     }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, ["Product", "Owner", "Goal", "Made", "Sold", "Left", "Jen left", "Alison left", "Price", "Planned value", "Made value"].map(h => /*#__PURE__*/React.createElement("th", {
       key: h
-    }, h)))), /*#__PURE__*/React.createElement("tbody", null, lines.map(l => /*#__PURE__*/React.createElement("tr", {
-      key: l.k,
-      className: l.goal && l.made >= l.goal ? "done" : ""
-    }, /*#__PURE__*/React.createElement("td", null, l.name), /*#__PURE__*/React.createElement("td", null, OWNER_LABEL[l.owner]), /*#__PURE__*/React.createElement("td", null, l.goal || "—"), /*#__PURE__*/React.createElement("td", null, l.made), /*#__PURE__*/React.createElement("td", null, l.sold == null ? "—" : l.sold), /*#__PURE__*/React.createElement("td", null, l.goal ? l.made >= l.goal ? "✓" : l.goal - l.made : "—"), /*#__PURE__*/React.createElement("td", null, l.jLeft == null ? "—" : l.jLeft || "✓"), /*#__PURE__*/React.createElement("td", null, l.aLeft == null ? "—" : l.aLeft || "✓"), /*#__PURE__*/React.createElement("td", null, l.price ? money(l.price) : "—"), /*#__PURE__*/React.createElement("td", null, l.price && l.goal ? money(l.goal * l.price) : "—"), /*#__PURE__*/React.createElement("td", null, l.price && l.made ? money(l.made * l.price) : "—")))), /*#__PURE__*/React.createElement("tfoot", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", null, "Total"), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, T.goal), /*#__PURE__*/React.createElement("td", null, T.made), /*#__PURE__*/React.createElement("td", null, T.sold), /*#__PURE__*/React.createElement("td", null, Math.max(0, T.goal - T.made)), /*#__PURE__*/React.createElement("td", null, T.jLeft), /*#__PURE__*/React.createElement("td", null, T.aLeft), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, money(T.plan)), /*#__PURE__*/React.createElement("td", null, money(T.val)))))));
+    }, h)))), /*#__PURE__*/React.createElement("tbody", null, groups.map(g => {
+      if (!g.sized) {
+        const l = g.lines[0];
+        return /*#__PURE__*/React.createElement("tr", {
+          key: g.id,
+          className: l.goal && l.made >= l.goal ? "done" : ""
+        }, /*#__PURE__*/React.createElement("td", null, g.name), /*#__PURE__*/React.createElement("td", null, OWNER_LABEL[g.owner]), cells({
+          ...l,
+          plan: l.goal * l.price,
+          val: l.made * l.price
+        }, l.price ? money(l.price) : "—"));
+      }
+      const t = tot(g.lines),
+        isOpen = !!open[g.id];
+      return [/*#__PURE__*/React.createElement("tr", {
+        key: g.id,
+        className: "grp" + (t.goal && t.made >= t.goal ? " done" : ""),
+        onClick: () => setOpen(o => ({
+          ...o,
+          [g.id]: !o[g.id]
+        }))
+      }, /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+        className: "caret"
+      }, isOpen ? "▾" : "▸"), g.name, " ", /*#__PURE__*/React.createElement("span", {
+        className: "nsz"
+      }, g.lines.length, " sizes")), /*#__PURE__*/React.createElement("td", null, OWNER_LABEL[g.owner]), cells(t, priceText(t))), ...(isOpen ? g.lines.map(l => /*#__PURE__*/React.createElement("tr", {
+        key: l.k,
+        className: "sub" + (l.goal && l.made >= l.goal ? " done" : "")
+      }, /*#__PURE__*/React.createElement("td", null, l.name), /*#__PURE__*/React.createElement("td", null), cells({
+        ...l,
+        plan: l.goal * l.price,
+        val: l.made * l.price
+      }, l.price ? money(l.price) : "—"))) : [])];
+    })), /*#__PURE__*/React.createElement("tfoot", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", null, "Total"), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, T.goal), /*#__PURE__*/React.createElement("td", null, T.made), /*#__PURE__*/React.createElement("td", null, T.sold || 0), /*#__PURE__*/React.createElement("td", null, Math.max(0, T.goal - T.made)), /*#__PURE__*/React.createElement("td", null, T.jLeft || 0), /*#__PURE__*/React.createElement("td", null, T.aLeft || 0), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, money(T.plan)), /*#__PURE__*/React.createElement("td", null, money(T.val)))))), /*#__PURE__*/React.createElement("div", {
+      className: "sumtools"
+    }, /*#__PURE__*/React.createElement("button", {
+      className: "lnk",
+      onClick: () => setOpen(Object.fromEntries(groups.filter(g => g.sized).map(g => [g.id, true])))
+    }, "Expand all"), /*#__PURE__*/React.createElement("button", {
+      className: "lnk",
+      onClick: () => setOpen({})
+    }, "Collapse all")));
   }
 
   // Name matching for "Add from catalog": "Leggy Frogs" and "leggy frog" are the same product.
