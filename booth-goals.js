@@ -113,6 +113,7 @@
 .bgz tr.grp:hover td{background:#faf6ee}
 .bgz .caret{display:inline-block;width:16px;color:var(--wal)}
 .bgz .nsz{font-size:11px;font-weight:400;color:var(--mut)}
+.bgz tr.hid td{color:var(--mut);font-style:italic;background:#faf6ee}
 .bgz tr.sub td{font-size:13px;background:#fcfaf5}
 .bgz tr.sub td:first-child{padding-left:28px}
 .bgz .sumtools{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
@@ -193,11 +194,13 @@
   function Summary({
     ev,
     items,
+    hiddenItems = [],
+    hiddenWho,
     stat
   }) {
     const [open, setOpen] = useState({}); // products with sizes start collapsed
     const groups = [];
-    items.forEach(i => {
+    const build = i => {
       const own = ownerOf(i),
         lines = [];
       rows(i).forEach(s => {
@@ -222,15 +225,20 @@
           aLeft: ag ? Math.max(0, ag - a) : null
         });
       });
-      groups.push({
+      return {
         id: i.id,
         name: i.name,
         owner: own,
         sized: !!(i.sizes && i.sizes.length),
         lines
-      });
-    });
-    const all = groups.flatMap(g => g.lines);
+      };
+    };
+    items.forEach(i => groups.push(build(i)));
+    // The other person's solo products are hidden as tiles in this app, but still count in every total,
+    // so all three apps show the same numbers.
+    const hidden = hiddenItems.map(build),
+      hiddenLines = hidden.flatMap(g => g.lines);
+    const all = [...groups.flatMap(g => g.lines), ...hiddenLines];
     if (!all.length) return null;
     const sumOf = (ls, f) => ls.reduce((t, x) => t + f(x), 0);
     const tot = ls => ({
@@ -313,7 +321,12 @@
         plan: l.goal * l.price,
         val: l.made * l.price
       }, l.price ? money(l.price) : "—"))) : [])];
-    })), /*#__PURE__*/React.createElement("tfoot", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", null, "Total"), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, T.goal), /*#__PURE__*/React.createElement("td", null, T.made), /*#__PURE__*/React.createElement("td", null, T.sold || 0), /*#__PURE__*/React.createElement("td", null, Math.max(0, T.goal - T.made)), /*#__PURE__*/React.createElement("td", null, T.jLeft || 0), /*#__PURE__*/React.createElement("td", null, T.aLeft || 0), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, money(T.plan)), /*#__PURE__*/React.createElement("td", null, money(T.val)))))), /*#__PURE__*/React.createElement("div", {
+    }), hiddenLines.length > 0 && (() => {
+      const t = tot(hiddenLines);
+      return /*#__PURE__*/React.createElement("tr", {
+        className: "hid"
+      }, /*#__PURE__*/React.createElement("td", null, hiddenWho === "jen" ? "Jen" : "Alison", "-only products (", hidden.length, "), shown in ", hiddenWho === "jen" ? "Hen House" : "Timber & Twine"), /*#__PURE__*/React.createElement("td", null, hiddenWho === "jen" ? "Jen only" : "Alison only"), cells(t, priceText(t)));
+    })()), /*#__PURE__*/React.createElement("tfoot", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", null, "Total"), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, T.goal), /*#__PURE__*/React.createElement("td", null, T.made), /*#__PURE__*/React.createElement("td", null, T.sold || 0), /*#__PURE__*/React.createElement("td", null, Math.max(0, T.goal - T.made)), /*#__PURE__*/React.createElement("td", null, T.jLeft || 0), /*#__PURE__*/React.createElement("td", null, T.aLeft || 0), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, money(T.plan)), /*#__PURE__*/React.createElement("td", null, money(T.val)))))), /*#__PURE__*/React.createElement("div", {
       className: "sumtools"
     }, /*#__PURE__*/React.createElement("button", {
       className: "lnk",
@@ -1552,6 +1565,8 @@
     }, err), /*#__PURE__*/React.createElement(Summary, {
       ev: ev,
       items: items,
+      hiddenItems: ev.items.filter(i => hide && ownerOf(i) === hide),
+      hiddenWho: hide,
       stat: stat
     }), items.length > 1 && /*#__PURE__*/React.createElement("div", {
       className: "sort"
