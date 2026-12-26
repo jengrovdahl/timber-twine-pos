@@ -191,6 +191,126 @@
       }
     });
   }
+
+  // Hen House and Timber & Twine: just this person's share. The Crooked Acorn uses Summary (everyone).
+  function MySummary({
+    ev,
+    items,
+    me,
+    stat
+  }) {
+    const [open, setOpen] = useState({});
+    const name = me === "jen" ? "Jen" : "Alison";
+    const groups = items.map(i => {
+      const own = ownerOf(i);
+      const lines = rows(i).map(s => {
+        const st = stat(key(ev.id, i.id, s.id), s),
+          goal = share(+s.goal || 0, own, me === "jen" ? "jen" : "alison");
+        const made = me === "jen" ? st.j : st.a,
+          sold = me === "jen" ? st.js : st.as;
+        return {
+          k: key(ev.id, i.id, s.id),
+          name: s.whole ? i.name : s.label,
+          goal,
+          made,
+          sold,
+          price: st.price
+        };
+      });
+      return {
+        id: i.id,
+        name: i.name,
+        owner: own,
+        sized: !!(i.sizes && i.sizes.length),
+        lines
+      };
+    });
+    const all = groups.flatMap(g => g.lines);
+    if (!all.length) return null;
+    const sumOf = (ls, f) => ls.reduce((t, x) => t + f(x), 0);
+    const tot = ls => ({
+      goal: sumOf(ls, x => x.goal),
+      made: sumOf(ls, x => x.made),
+      sold: ls.some(x => x.sold != null) ? sumOf(ls, x => x.sold || 0) : null,
+      left: sumOf(ls, x => Math.max(0, x.goal - x.made)),
+      plan: sumOf(ls, x => x.goal * x.price),
+      val: sumOf(ls, x => x.made * x.price),
+      lo: Math.min(...ls.map(x => x.price)),
+      hi: Math.max(...ls.map(x => x.price))
+    });
+    const T = tot(all);
+    const priceText = t => !t.hi ? "—" : t.lo === t.hi ? money(t.lo) : `${money(t.lo)}–${money(t.hi)}`;
+    const cells = (t, price) => [/*#__PURE__*/React.createElement("td", {
+      key: "g"
+    }, t.goal || "—"), /*#__PURE__*/React.createElement("td", {
+      key: "m"
+    }, t.made), /*#__PURE__*/React.createElement("td", {
+      key: "s"
+    }, t.sold == null ? "—" : t.sold), /*#__PURE__*/React.createElement("td", {
+      key: "l"
+    }, t.goal ? t.made >= t.goal ? "✓" : t.goal - t.made : "—"), /*#__PURE__*/React.createElement("td", {
+      key: "p"
+    }, price), /*#__PURE__*/React.createElement("td", {
+      key: "pv"
+    }, t.plan ? money(t.plan) : "—"), /*#__PURE__*/React.createElement("td", {
+      key: "mv"
+    }, t.val ? money(t.val) : "—")];
+    const done = t => t.goal && t.made >= t.goal ? " done" : "";
+    return /*#__PURE__*/React.createElement("div", {
+      className: "sum"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "cards"
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, name, " made"), /*#__PURE__*/React.createElement("b", null, money(T.val)), /*#__PURE__*/React.createElement("small", null, T.made, " made · ", T.sold || 0, " sold")), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Left to make"), /*#__PURE__*/React.createElement("b", null, T.left), /*#__PURE__*/React.createElement("small", null, "of ", name, "'s goal of ", T.goal)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, name, "'s planned value"), /*#__PURE__*/React.createElement("b", null, money(T.plan)), /*#__PURE__*/React.createElement("small", null, "if ", name, "'s share of every goal sells"))), /*#__PURE__*/React.createElement("div", {
+      className: "tbl"
+    }, /*#__PURE__*/React.createElement("table", null, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", null, ["Product", "Owner", `${name}'s goal`, "Made", "Sold", "Left", "Price", "Planned value", "Made value"].map(h => /*#__PURE__*/React.createElement("th", {
+      key: h
+    }, h)))), /*#__PURE__*/React.createElement("tbody", null, groups.map(g => {
+      if (!g.sized) {
+        const l = g.lines[0],
+          t = {
+            ...l,
+            plan: l.goal * l.price,
+            val: l.made * l.price
+          };
+        return /*#__PURE__*/React.createElement("tr", {
+          key: g.id,
+          className: done(t).trim()
+        }, /*#__PURE__*/React.createElement("td", null, g.name), /*#__PURE__*/React.createElement("td", null, OWNER_LABEL[g.owner]), cells(t, l.price ? money(l.price) : "—"));
+      }
+      const t = tot(g.lines),
+        isOpen = !!open[g.id];
+      return [/*#__PURE__*/React.createElement("tr", {
+        key: g.id,
+        className: "grp" + done(t),
+        onClick: () => setOpen(o => ({
+          ...o,
+          [g.id]: !o[g.id]
+        }))
+      }, /*#__PURE__*/React.createElement("td", null, /*#__PURE__*/React.createElement("span", {
+        className: "caret"
+      }, isOpen ? "▾" : "▸"), g.name, " ", /*#__PURE__*/React.createElement("span", {
+        className: "nsz"
+      }, g.lines.length, " sizes")), /*#__PURE__*/React.createElement("td", null, OWNER_LABEL[g.owner]), cells(t, priceText(t))), ...(isOpen ? g.lines.map(l => {
+        const lt = {
+          ...l,
+          plan: l.goal * l.price,
+          val: l.made * l.price
+        };
+        return /*#__PURE__*/React.createElement("tr", {
+          key: l.k,
+          className: "sub" + done(lt)
+        }, /*#__PURE__*/React.createElement("td", null, l.name), /*#__PURE__*/React.createElement("td", null), cells(lt, l.price ? money(l.price) : "—"));
+      }) : [])];
+    })), /*#__PURE__*/React.createElement("tfoot", null, /*#__PURE__*/React.createElement("tr", null, /*#__PURE__*/React.createElement("td", null, "Total"), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, T.goal), /*#__PURE__*/React.createElement("td", null, T.made), /*#__PURE__*/React.createElement("td", null, T.sold || 0), /*#__PURE__*/React.createElement("td", null, T.left), /*#__PURE__*/React.createElement("td", null), /*#__PURE__*/React.createElement("td", null, money(T.plan)), /*#__PURE__*/React.createElement("td", null, money(T.val)))))), /*#__PURE__*/React.createElement("div", {
+      className: "sumtools"
+    }, /*#__PURE__*/React.createElement("button", {
+      className: "lnk",
+      onClick: () => setOpen(Object.fromEntries(groups.filter(g => g.sized).map(g => [g.id, true])))
+    }, "Expand all"), /*#__PURE__*/React.createElement("button", {
+      className: "lnk",
+      onClick: () => setOpen({})
+    }, "Collapse all")));
+  }
   function Summary({
     ev,
     items,
@@ -1562,11 +1682,14 @@
       className: "hint"
     }, "Tap + or − to count what you've made. 🔗 means it's linked to that person's inventory: + adds to stock and sales take it out, so Made is what's on hand. Jen counts in Hen House, Alison in Timber & Twine."), err && /*#__PURE__*/React.createElement("p", {
       className: "err"
-    }, err), /*#__PURE__*/React.createElement(Summary, {
+    }, err), app === "ca" ? /*#__PURE__*/React.createElement(Summary, {
       ev: ev,
       items: items,
-      hiddenItems: ev.items.filter(i => hide && ownerOf(i) === hide),
-      hiddenWho: hide,
+      stat: stat
+    }) : /*#__PURE__*/React.createElement(MySummary, {
+      ev: ev,
+      items: items,
+      me: app === "hh" ? "jen" : "alison",
       stat: stat
     }), items.length > 1 && /*#__PURE__*/React.createElement("div", {
       className: "sort"
