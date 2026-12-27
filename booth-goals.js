@@ -154,6 +154,13 @@
 .bgz .cnt b{min-width:24px;text-align:center;font-size:16px}
 .bgz .cnt small{display:block;font-size:11px;color:var(--mut);line-height:1.2}
 .bgz .cnt span{line-height:1.2}
+.bgz .plink{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 4px;font-size:12px}
+.bgz .plink a{color:var(--wal);font-weight:700;text-decoration:none;border-bottom:1px solid var(--line)}
+.bgz .plink a:hover{border-bottom-color:var(--wal)}
+.bgz .plink .pe{border:none;background:none;cursor:pointer;color:var(--mut);font-size:12px;padding:0 2px}
+.bgz .plink .padd{border:1px dashed var(--line);background:none;cursor:pointer;color:var(--mut);font-size:11px;border-radius:7px;padding:2px 8px}
+.bgz .plink.edit input{flex:1;min-width:140px;font-size:12px;padding:4px 6px}
+.bgz .plink.edit .btn{padding:4px 10px;font-size:12px}
 .bgz .val{font-size:11px;color:var(--mut);margin-top:2px}
 .bgz .pid{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:10px;color:var(--mut);margin-top:3px}
 .bgz .pid code{font-family:ui-monospace,Menlo,monospace;font-size:10px;user-select:all;word-break:break-all}
@@ -169,6 +176,75 @@
 .bgz .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9999}
 @media (max-width:640px){.bgz .cards{grid-template-columns:1fr}}
 `;
+
+  // Pattern link (e.g. a Google Drive doc) for a product or a size.
+  function PatternLink({
+    url,
+    onSave,
+    label
+  }) {
+    const [ed, setEdit] = useState(false);
+    const [v, setV] = useState(url || "");
+    const ok = s => /^https?:\/\/\S+$/i.test(s.trim());
+    if (ed) return /*#__PURE__*/React.createElement("div", {
+      className: "plink edit"
+    }, /*#__PURE__*/React.createElement("input", {
+      autoFocus: true,
+      type: "url",
+      value: v,
+      placeholder: "Paste the Google Drive link",
+      onChange: e => setV(e.target.value),
+      onKeyDown: e => {
+        if (e.key === "Enter" && (ok(v) || !v.trim())) {
+          setEdit(false);
+          onSave(v.trim());
+        }
+        if (e.key === "Escape") setEdit(false);
+      }
+    }), /*#__PURE__*/React.createElement("button", {
+      className: "btn pri",
+      disabled: !!v.trim() && !ok(v),
+      onClick: () => {
+        setEdit(false);
+        onSave(v.trim());
+      }
+    }, "Save"), url && /*#__PURE__*/React.createElement("button", {
+      className: "lnk",
+      style: {
+        color: "var(--red)"
+      },
+      onClick: () => {
+        setEdit(false);
+        setV("");
+        onSave("");
+      }
+    }, "Remove"), /*#__PURE__*/React.createElement("button", {
+      className: "lnk",
+      onClick: () => {
+        setEdit(false);
+        setV(url || "");
+      }
+    }, "Cancel"));
+    return url ? /*#__PURE__*/React.createElement("div", {
+      className: "plink"
+    }, /*#__PURE__*/React.createElement("a", {
+      href: url,
+      target: "_blank",
+      rel: "noopener noreferrer"
+    }, "📄 ", label || "Pattern"), /*#__PURE__*/React.createElement("button", {
+      className: "pe",
+      title: "Change link",
+      onClick: () => {
+        setV(url);
+        setEdit(true);
+      }
+    }, "✎")) : /*#__PURE__*/React.createElement("div", {
+      className: "plink"
+    }, /*#__PURE__*/React.createElement("button", {
+      className: "padd",
+      onClick: () => setEdit(true)
+    }, "+ ", label || "Pattern", " link"));
+  }
   function Note({
     value,
     onSave
@@ -1066,6 +1142,21 @@
           ...e,
           price: cents(v.target.value)
         })
+      }))), /*#__PURE__*/React.createElement("div", {
+        className: "line"
+      }, /*#__PURE__*/React.createElement("label", {
+        className: "fld",
+        style: {
+          flex: 1
+        }
+      }, hasSizes ? "Pattern link (all sizes)" : "Pattern link", /*#__PURE__*/React.createElement("input", {
+        type: "url",
+        value: e.pattern || "",
+        placeholder: "https://docs.google.com/…",
+        onChange: v => setEd({
+          ...e,
+          pattern: v.target.value.trim()
+        })
       }))), !hasSizes && linkRow(e, "", patch => setEd({
         ...e,
         ...patch
@@ -1141,7 +1232,21 @@
           ...e,
           sizes: e.sizes.filter((z, m) => m !== n)
         })
-      }, "Remove size")), linkRow(s, s.label || `Size ${n + 1}`, patch => setSz(n, patch)))), /*#__PURE__*/React.createElement("button", {
+      }, "Remove size")), /*#__PURE__*/React.createElement("div", {
+        className: "line"
+      }, /*#__PURE__*/React.createElement("label", {
+        className: "fld",
+        style: {
+          flex: 1
+        }
+      }, (s.label || `Size ${n + 1}`) + " pattern link (optional)", /*#__PURE__*/React.createElement("input", {
+        type: "url",
+        value: s.pattern || "",
+        placeholder: "https://docs.google.com/…",
+        onChange: v => setSz(n, {
+          pattern: v.target.value.trim()
+        })
+      }))), linkRow(s, s.label || `Size ${n + 1}`, patch => setSz(n, patch)))), /*#__PURE__*/React.createElement("button", {
         className: "btn",
         style: {
           marginTop: 8
@@ -1513,7 +1618,14 @@
             items: x.items.filter(it => it.id !== i.id)
           }));
         }
-      }, "🗑")), rows(i).map((s, n) => {
+      }, "🗑")), /*#__PURE__*/React.createElement(PatternLink, {
+        url: i.pattern,
+        label: (i.sizes || []).length ? "Pattern (all sizes)" : "Pattern",
+        onSave: v => updItem(i.id, it => ({
+          ...it,
+          pattern: v
+        }))
+      }), rows(i).map((s, n) => {
         const k = key(ev.id, i.id, s.id),
           st = stat(k, s),
           made = st.j + st.a,
@@ -1561,7 +1673,17 @@
           className: "grip",
           title: "Drag to reorder",
           onPointerDown: e => startDrag(e, i, n)
-        }, "⠿"), s.label), /*#__PURE__*/React.createElement("div", {
+        }, "⠿"), s.label), !s.whole && /*#__PURE__*/React.createElement(PatternLink, {
+          url: s.pattern,
+          label: `${s.label} pattern`,
+          onSave: v => updItem(i.id, it => ({
+            ...it,
+            sizes: it.sizes.map(z => z.id === s.id ? {
+              ...z,
+              pattern: v
+            } : z)
+          }))
+        }), /*#__PURE__*/React.createElement("div", {
           className: "nums"
         }, /*#__PURE__*/React.createElement("label", null, "Goal", field("goal", goal, "0")), /*#__PURE__*/React.createElement("label", null, "Price", field("price", st.price, "$", 0.5)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Made"), /*#__PURE__*/React.createElement("b", null, made)), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", null, "Sold"), /*#__PURE__*/React.createElement("b", null, st.sold == null ? "—" : st.sold)), /*#__PURE__*/React.createElement("div", {
           className: done ? "ok" : ""
