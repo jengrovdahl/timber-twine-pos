@@ -312,12 +312,116 @@
 <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
 
 <script type="text/babel" data-presets="react">
-const { useState, useEffect, useMemo, useCallback } = React;
+const { useState, useEffect, useMemo, useCallback, useRef } = React;
 
 /* ---------------------------------------------------------------
    CONFIG
    ------------------------------------------------------------- */
 const PROXY_URL = "https://timber-twine-proxy.jengrovdahl.workers.dev";
+
+/* ---------------------------------------------------------------
+   BARCODES — saved on each product. In-house codes are EAN-13 starting 21
+   (Hen House uses 20, so the two never clash in The Crooked Acorn).
+   Label file + short label text are the same as Hen House's.
+   ------------------------------------------------------------- */
+function hhCrc32(u8){let c,crc=-1;if(!hhCrc32.t){hhCrc32.t=[];for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;hhCrc32.t[n]=c>>>0;}}for(let i=0;i<u8.length;i++)crc=hhCrc32.t[(crc^u8[i])&255]^(crc>>>8);return(crc^-1)>>>0;}
+function hhZip(files){const enc=new TextEncoder();const parts=[],cen=[];let off=0;const w16=(a,v)=>a.push(v&255,(v>>>8)&255),w32=(a,v)=>a.push(v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255);
+  files.forEach(f=>{const nm=enc.encode(f.name),d=enc.encode(f.data),crc=hhCrc32(d);const h=[];w32(h,0x04034b50);w16(h,20);w16(h,0);w16(h,0);w16(h,0);w16(h,0x21);w32(h,crc);w32(h,d.length);w32(h,d.length);w16(h,nm.length);w16(h,0);
+    parts.push(new Uint8Array(h),nm,d);const c=[];w32(c,0x02014b50);w16(c,20);w16(c,20);w16(c,0);w16(c,0);w16(c,0);w16(c,0x21);w32(c,crc);w32(c,d.length);w32(c,d.length);w16(c,nm.length);w16(c,0);w16(c,0);w16(c,0);w16(c,0);w32(c,0);w32(c,off);cen.push(new Uint8Array(c),nm);off+=h.length+nm.length+d.length;});
+  let cl=0;cen.forEach(x=>cl+=x.length);const e=[];w32(e,0x06054b50);w16(e,0);w16(e,0);w16(e,files.length);w16(e,files.length);w32(e,cl);w32(e,off);w16(e,0);
+  return new Blob([...parts,...cen,new Uint8Array(e)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});}
+function hhXlsx(rows,widths){const x=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');const col=i=>String.fromCharCode(65+i);
+  const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols><sheetData>'+rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>'<c r="'+col(ci)+(ri+1)+'" t="inlineStr"><is><t xml:space="preserve">'+x(v)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>';
+  return hhZip([
+    {name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'},
+    {name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:'xl/workbook.xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Labels" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+    {name:'xl/_rels/workbook.xml.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'},
+    {name:'xl/worksheets/sheet1.xml',data:sheet}]);}
+// Short label text for tiny labels (15x30mm): line 1 = item, line 2 = size/variant. p.labelName overrides (use / for a line break).
+const HH_AB=[[/\bThe /g,''],[/Ice Cream Sandwich/g,'Ice Cream Sand'],[/Cookie Sandwich/g,'Cookie'],[/Triple Chocolate/g,'Triple Choc'],[/Double Chocolate/g,'Dbl Choc'],[/Chocolate/g,'Choc'],[/Strawberry/g,'Strawb'],[/Strawberries/g,'Strawb'],[/Raspberry/g,'Rasp'],[/Raspberries/g,'Rasp'],[/Blueberry/g,'Blueb'],[/Blueberries/g,'Blueb'],[/Watermelon/g,'Wmelon'],[/Original/g,'Orig'],[/Candy Shards/g,'Shards'],[/Prism Pops/g,'Prism'],[/Pixie Cluster/g,'Pixie'],[/Peanut Butter/g,'PB'],[/Oatmeal Cream Pie/g,'Oatmeal Pie'],[/Cinnamon Roll/g,'Cinn Roll'],[/Neapolitan/g,'Neapol'],[/Mint Choc Chip/g,'Mint Chip'],[/Mama Mabel Chicken/g,'Mama Mabel'],[/Mabel Chicken/g,'Mabel'],[/Stress Balls/g,'Stress Ball'],[/Bread Bowls?/g,'Bread Bowl'],[/Dinner Rolls/g,'Rolls'],[/English Muffin/g,'Eng Muffin'],[/Artisan Loaf/g,'Artisan'],[/Single Fold/g,'1x Fold'],[/Double Fold/g,'2x Fold'],[/Large Scoop/g,'Lg'],[/Medium Scoop/g,'Med'],[/Small Scoop/g,'Sm'],[/\bLarge\b/g,'Lg'],[/\bSmall\b/g,'Sm'],[/\bMedium\b/g,'Med'],[/Unweighted/g,'Unwtd'],[/Weighted/g,'Wtd'],[/Without Peppers/g,'No Peppers'],[/Saltwater/g,'Saltw'],[/Caramel/g,'Carm'],[/Free Range/g,'FR']];
+function hhLabelLines(p,max){max=max||16;
+  if(p.labelName){const x=String(p.labelName).split(/\s*[\/\n]\s*/);return{l1:x[0]||'',l2:x[1]||'',flag:(x[0]||'').length>max||(x[1]||'').length>max};}
+  const ab=t=>{for(const [a,b] of HH_AB){if(t.length<=max)break;t=t.replace(a,b);}return t.replace(/\s+/g,' ').trim();};
+  const n=String(p.name||'').replace(/\s*-\s*(?=[A-Za-z0-9])/g,' - ');const parts=n.split(' - ');let base=parts[0];const vars=parts.slice(1);
+  const m=base.match(/^(.*?)\s+(\d+(?:\.\d+)?\s?(?:oz|lb|in|inch|pk)|\d+x\d+|\d+pk)(?:\s+(.*))?$/i);
+  if(m&&m[1]){base=m[1];vars.unshift((m[2]+(m[3]?' '+m[3]:'')).trim());}
+  if(p.sizeLabel&&!vars.length&&!base.toLowerCase().includes(String(p.sizeLabel).toLowerCase()))vars.push(p.sizeLabel);
+  let l1=base.trim(),l2=vars.join(' ').trim();
+  l1=ab(l1);l2=ab(l2);
+  if(l1.length>max&&!l2){const w=l1.split(' ');let best=null;for(let i=1;i<w.length;i++){const a=w.slice(0,i).join(' '),b=w.slice(i).join(' ');const sc=Math.max(a.length,b.length);if(!best||sc<best.sc)best={a,b,sc};}if(best){l1=best.a;l2=best.b;}}
+  if(l1.length>max){for(const [a,b] of HH_AB)l1=l1.replace(a,b);l1=l1.replace(/\s+/g,' ').trim();}
+  if(l2.length>max){for(const [a,b] of HH_AB)l2=l2.replace(a,b);l2=l2.replace(/\s+/g,' ').trim();}
+  return{l1,l2,flag:l1.length>max||l2.length>max};}
+function ean13Check(d12){let s=0;for(let i=0;i<12;i++)s+=(+d12[i])*(i%2?3:1);return String((10-s%10)%10);}
+function nextBarcode(products, extra) {
+  let mx = 0; (products || []).map(p => p.barcode).concat(extra || []).forEach(b => { b = String(b || ""); if (/^21\d{11}$/.test(b)) mx = Math.max(mx, +b.slice(2, 12)); });
+  const d12 = "21" + String(mx + 1).padStart(10, "0"); return d12 + ean13Check(d12);
+}
+const normCode = c => String(c || "").trim().toLowerCase();
+function findByBarcode(products, code) { const c = normCode(code); return c ? (products || []).find(p => p.barcode && normCode(p.barcode) === c) || null : null; }
+function beep(ok) {
+  try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = window.__ttAC || (window.__ttAC = new A());
+    const o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = ok ? 1200 : 300; g.gain.value = .08;
+    o.start(); o.stop(c.currentTime + (ok ? .08 : .25)); } catch (e) {}
+}
+// Barcode scanners type the code fast and press Enter. Typing in boxes and open pop-ups are ignored.
+function useScanner(onCode, on) {
+  const ref = useRef(onCode); ref.current = onCode;
+  useEffect(() => {
+    if (!on) return;
+    let buf = "", last = 0, fast = true, timer = null;
+    const reset = () => { buf = ""; fast = true; clearTimeout(timer); };
+    const onKey = e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = document.activeElement; if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+      if (document.querySelector(".modal-backdrop")) return;
+      const now = Date.now();
+      if (e.key === "Enter" || e.key === "Tab") { if (buf.length >= 4 && fast) { e.preventDefault(); const c = buf; reset(); ref.current(c); } else reset(); return; }
+      if (e.key.length !== 1) return;
+      if (buf && now - last > 80) reset();
+      if (buf && now - last > 45) fast = false;
+      buf += e.key; last = now;
+      clearTimeout(timer); timer = setTimeout(() => { if (buf.length >= 6 && fast) { const c = buf; reset(); ref.current(c); } else reset(); }, 180);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("keydown", onKey); clearTimeout(timer); };
+  }, [on]);
+}
+async function saveBarcodes(codes) {
+  const res = await fetch(`${PROXY_URL}/barcodes`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codes }) });
+  const b = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(b.error || `Server returned ${res.status}`);
+  return b;
+}
+function UnknownCodeModal({ code, products, onClose, onLinked }) {
+  const [pick, setPick] = useState(""); const [q, setQ] = useState(""); const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const list = products.filter(p => !q || p.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name));
+  async function save() {
+    const p = products.find(x => String(x.id) === pick); if (!p) return;
+    setBusy(true); setErr("");
+    try { await saveBarcodes([{ id: p.id, barcode: code }]); onLinked({ ...p, barcode: code }); }
+    catch (e) { setErr(e.message); setBusy(false); }
+  }
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-box" style={{ maxWidth: 440 }} onClick={e => e.stopPropagation()}>
+        <h2>Unknown barcode</h2>
+        <p style={{ margin: "0 0 10px" }}>No product has barcode <b>{code}</b>. Link it to a product so it works next time:</p>
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search products…" autoFocus style={{ width: "100%", marginBottom: 8 }} />
+        <select value={pick} onChange={e => setPick(e.target.value)} size={8} style={{ width: "100%" }}>
+          {list.map(p => <option key={p.id} value={String(p.id)}>{p.name}{p.barcode ? " — replaces " + p.barcode : ""}</option>)}
+        </select>
+        {err && <div style={{ color: "#a33", fontWeight: 700, marginTop: 8 }}>{err}</div>}
+        <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+          <button className="btn btn-primary" disabled={!pick || busy} onClick={save}>{busy ? "Saving…" : "Link & add to order"}</button>
+          <button className="btn btn-outline" onClick={onClose}>Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const LOCATIONS = [
   { name: "Blooming Prairie", rate: 0.07375 },
   { name: "Austin", rate: 0.07875 },
@@ -956,7 +1060,8 @@ function ComingSoon({ label }) {
    Products page — grid of ManageProductGrid cards with edit/delete
    icons, plus an Add/Edit form. Mirrors Hen House's Product Catalog.
    ------------------------------------------------------------- */
-function ProductForm({ initial, onSave, onCancel, saving }) {
+function ProductForm({ initial, onSave, onCancel, saving, allProducts }) {
+  const [barcode, setBarcode] = useState(initial?.barcode || "");
   const [name, setName] = useState(initial?.name || "");
   const [category, setCategory] = useState(initial?.category || "");
   const [stock, setStock] = useState(initial?.stock != null ? String(initial.stock) : "0");
@@ -1051,6 +1156,16 @@ function ProductForm({ initial, onSave, onCancel, saving }) {
         </div>
       )}
 
+      <div className="field-row">
+        <div>
+          <label>Barcode (scan to add at checkout)</label>
+          <div style={{ display: "flex", gap: 6 }}>
+            <input value={barcode} onChange={e => setBarcode(e.target.value.trim())} placeholder="scan or type" style={{ flex: 1, fontFamily: "monospace" }} />
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setBarcode(nextBarcode(allProducts))}>Generate</button>
+          </div>
+        </div>
+      </div>
+
       <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
         <button
           className="btn btn-primary"
@@ -1062,6 +1177,7 @@ function ProductForm({ initial, onSave, onCancel, saving }) {
             stock: parseInt(stock, 10) || 0,
             price: finalPrice,
             variablePrice,
+            barcode: barcode || "",
           })}
         >
           {saving ? "Saving…" : initial ? "Save Changes" : "Add Product"}
@@ -1073,7 +1189,30 @@ function ProductForm({ initial, onSave, onCancel, saving }) {
   );
 }
 
-function ProductsPanel({ products, onSave, onDelete, saving, loadError }) {
+function ProductsPanel({ products, onSave, onDelete, saving, loadError, onRefresh }) {
+  const [busy, setBusy] = useState(false);
+  const assignBarcodes = async () => {
+    const need = products.filter(p => !p.barcode);
+    if (!need.length) { alert("Every product already has a barcode."); return; }
+    if (!window.confirm(`Give ${need.length} product${need.length === 1 ? "" : "s"} without a barcode a new one? Existing barcodes are not changed.`)) return;
+    const made = []; const codes = need.map(p => { const c = nextBarcode(products, made); made.push(c); return { id: p.id, barcode: c }; });
+    setBusy(true);
+    try { await saveBarcodes(codes); await (onRefresh && onRefresh()); alert(`${codes.length} barcodes assigned.`); }
+    catch (e) { alert("Couldn't save barcodes: " + e.message); }
+    setBusy(false);
+  };
+  const exportLabels = () => {
+    const rows = products.filter(p => p.barcode).sort((a, b) => a.name.localeCompare(b.name));
+    if (!rows.length) { alert("No products have barcodes yet. Tap Assign barcodes first."); return; }
+    let bad = 0;
+    const data = [["Line 1", "Line 2", "Barcode", "Price", "Full name", "Check"]].concat(rows.map(p => {
+      const l = hhLabelLines(p); if (l.flag) bad++;
+      return [l.l1, l.l2, String(p.barcode), p.variablePrice ? "" : "$" + (+p.price || 0).toFixed(2).replace(/\.00$/, ""), p.name, l.flag ? "TOO LONG" : ""];
+    }));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(hhXlsx(data, [20, 20, 18, 8, 44, 10])); a.download = "TimberTwine-barcode-labels.xlsx";
+    document.body.appendChild(a); a.click(); a.remove();
+    if (bad) alert(`${rows.length} labels in the file. ${bad} are marked TOO LONG: shorten those names, or edit Line 1 / Line 2 in the file.`);
+  };
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const editing = editingId ? products.find(p => p.id === editingId) : null;
@@ -1083,9 +1222,13 @@ function ProductsPanel({ products, onSave, onDelete, saving, loadError }) {
       <div className="panel">
         <div className="panel-head">
           <h2>Products</h2>
-          <button className="btn btn-primary btn-sm" onClick={() => { setEditingId(null); setFormOpen(true); }}>
-            + Add Product
-          </button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button className="btn btn-outline btn-sm" disabled={busy} onClick={assignBarcodes}>🏷 Assign barcodes</button>
+            <button className="btn btn-outline btn-sm" onClick={exportLabels}>⬇ Label file (Excel)</button>
+            <button className="btn btn-primary btn-sm" onClick={() => { setEditingId(null); setFormOpen(true); }}>
+              + Add Product
+            </button>
+          </div>
         </div>
         {loadError && <div className="cart-line-sub" style={{ marginBottom: 10 }}>Couldn’t load products from the database — {loadError}</div>}
         {products.length === 0 && !loadError && <div className="cart-empty">No products yet — add your first one.</div>}
@@ -1100,6 +1243,7 @@ function ProductsPanel({ products, onSave, onDelete, saving, loadError }) {
         <ProductForm
           key={editingId || "new"}
           initial={editing}
+          allProducts={products}
           saving={saving}
           onSave={async (data) => { await onSave(data); setFormOpen(false); setEditingId(null); }}
           onCancel={() => { setFormOpen(false); setEditingId(null); }}
@@ -1756,12 +1900,13 @@ function App() {
       const savedId = saved.id || data.id;
       setProducts(prev => {
         const exists = prev.some(p => p.id === savedId);
-        const updated = { id: savedId, name: data.name, category: data.category, price: data.price, stock: data.stock, trackStock: true };
+        const old = prev.find(p => p.id === savedId) || {};
+        const updated = { ...old, id: savedId, name: data.name, category: data.category, price: data.price, stock: data.stock, trackStock: true, variablePrice: !!data.variablePrice, barcode: data.barcode || null };
         return exists ? prev.map(p => p.id === savedId ? updated : p) : [...prev, updated];
       });
     } catch (err) {
       console.error(err);
-      alert("Couldn't save the product — check the console for details.");
+      alert("Couldn't save the product: " + (err.message || "check the connection"));
     } finally {
       setSavingProduct(false);
     }
@@ -1789,6 +1934,15 @@ function App() {
       return [...prev, { key, id: p.id, name: p.name, price: p.variablePrice ? 0 : p.price, qty: 1, variablePrice: !!p.variablePrice }];
     });
   }, []);
+
+  const [scanMsg, setScanMsg] = useState(null);
+  const [unknownCode, setUnknownCode] = useState(null);
+  useScanner(code => {
+    const p = findByBarcode(products, code);
+    const flash = (ok, t) => { setScanMsg({ ok, t }); beep(ok); clearTimeout(window.__ttScanT); window.__ttScanT = setTimeout(() => setScanMsg(null), 2500); };
+    if (p) { addProduct(p); flash(true, "Added " + p.name + (p.variablePrice ? " · set its price" : "")); }
+    else { flash(false, "Unknown barcode " + code); setUnknownCode(String(code).trim()); }
+  }, tab === "pos" || tab === "custom");
 
   const changePrice = useCallback((key, price) => {
     setCart(prev => prev.map(l => l.key === key ? { ...l, price: isNaN(price) ? 0 : Math.max(0, price) } : l));
@@ -1922,6 +2076,9 @@ function App() {
       <div className="app-body">
         <TabBar active={tab} onChange={setTab} />
         <main style={tab === "goals" || tab === "yarn" ? { maxWidth: "none" } : undefined}>
+          {scanMsg && <div style={{ position: "fixed", top: 12, left: "50%", transform: "translateX(-50%)", zIndex: 1500, background: scanMsg.ok ? "#4a6b3a" : "#a33b2e", color: "#fff", padding: "10px 18px", borderRadius: 10, fontWeight: 800, fontSize: 15, boxShadow: "0 6px 24px rgba(0,0,0,.25)" }}>{(scanMsg.ok ? "✓ " : "⚠️ ") + scanMsg.t}</div>}
+          {unknownCode && <UnknownCodeModal code={unknownCode} products={products} onClose={() => setUnknownCode(null)}
+            onLinked={p => { setProducts(prev => prev.map(x => (x.id === p.id ? { ...x, barcode: p.barcode } : x.barcode && normCode(x.barcode) === normCode(p.barcode) ? { ...x, barcode: null } : x))); addProduct(p); setUnknownCode(null); }} />}
           {tab === "pos" && (
             <div className="layout">
               <div className="panel">
@@ -2002,6 +2159,7 @@ function App() {
               onDelete={deleteProduct}
               saving={savingProduct}
               loadError={productsLoadError}
+              onRefresh={refreshProducts}
             />
           )}
 
