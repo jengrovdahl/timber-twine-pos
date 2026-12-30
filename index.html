@@ -354,6 +354,14 @@ function hhLabelLines(p,max){max=max||16;
   if(l2.length>max){for(const [a,b] of HH_AB)l2=l2.replace(a,b);l2=l2.replace(/\s+/g,' ').trim();}
   return{l1,l2,flag:l1.length>max||l2.length>max};}
 function ean13Check(d12){let s=0;for(let i=0;i<12;i++)s+=(+d12[i])*(i%2?3:1);return String((10-s%10)%10);}
+// iPad/iPhone (Safari, Chrome, home-screen app): open the Share sheet with the file, so it can go straight to NIIMBOT or Save to Files.
+// Computers: normal download.
+async function shareOrDownload(blob,name){
+  try{const f=new File([blob],name,{type:blob.type||'application/octet-stream'});
+    const touch=/iPad|iPhone|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    if(touch&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return 'shared';}
+  }catch(e){if(e&&e.name==='AbortError')return 'cancelled';}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();return 'downloaded';}
 function nextBarcode(products, extra) {
   let mx = 0; (products || []).map(p => p.barcode).concat(extra || []).forEach(b => { b = String(b || ""); if (/^21\d{11}$/.test(b)) mx = Math.max(mx, +b.slice(2, 12)); });
   const d12 = "21" + String(mx + 1).padStart(10, "0"); return d12 + ean13Check(d12);
@@ -1209,8 +1217,7 @@ function ProductsPanel({ products, onSave, onDelete, saving, loadError, onRefres
       const l = hhLabelLines(p); if (l.flag) bad++;
       return [l.l1, l.l2, String(p.barcode), p.variablePrice ? "" : "$" + (+p.price || 0).toFixed(2).replace(/\.00$/, ""), p.name, l.flag ? "TOO LONG" : ""];
     }));
-    const a = document.createElement("a"); a.href = URL.createObjectURL(hhXlsx(data, [20, 20, 18, 8, 44, 10])); a.download = "TimberTwine-barcode-labels.xlsx";
-    document.body.appendChild(a); a.click(); a.remove();
+    shareOrDownload(hhXlsx(data, [20, 20, 18, 8, 44, 10]), "TimberTwine-barcode-labels.xlsx");
     if (bad) alert(`${rows.length} labels in the file. ${bad} are marked TOO LONG: shorten those names, or edit Line 1 / Line 2 in the file.`);
   };
   const [formOpen, setFormOpen] = useState(false);
