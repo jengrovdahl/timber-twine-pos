@@ -559,6 +559,12 @@
     useEffect(() => {
       if (!busy) setV(value);
     }, [value]);
+    // Chrome reports a "full" date while you're still typing the year (0002, 0020…), so only real years count,
+    // and it waits a moment after the last keystroke.
+    const ok = nv => {
+      const y = +String(nv).slice(0, 4);
+      return /^\d{4}-\d{2}-\d{2}$/.test(nv) && y >= 2000 && y <= 2100;
+    };
     const commit = async nv => {
       if (nv === value || busy) return;
       setBusy(true);
@@ -582,11 +588,13 @@
       onChange: e => {
         const nv = e.target.value;
         setV(nv);
-        if (/^\d{4}-\d{2}-\d{2}$/.test(nv)) commit(nv);
+        clearTimeout(window.__bgDateT);
+        if (ok(nv)) window.__bgDateT = setTimeout(() => commit(nv), 900);
       },
       onBlur: e => {
         const nv = e.target.value;
-        if (!nv && value) commit("");
+        clearTimeout(window.__bgDateT);
+        if (!nv && value) commit("");else if (ok(nv)) commit(nv);
       }
     }), busy && /*#__PURE__*/React.createElement("span", {
       style: {
