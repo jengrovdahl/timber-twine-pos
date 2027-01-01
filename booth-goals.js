@@ -97,6 +97,11 @@
 .bgz .lnk{font:inherit;background:none;border:none;color:var(--mut);text-decoration:underline;cursor:pointer;font-size:13px;padding:2px 4px}
 .bgz .search{flex:1;min-width:200px}
 .bgz .hint{color:var(--mut);font-size:13px;margin:0 0 10px}
+.bgz .countdown{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#fff;border:2px solid var(--wal);border-radius:12px;padding:10px 14px;margin:0 0 10px}
+.bgz .cdnum{font-size:34px;font-weight:900;line-height:1;color:var(--wal);min-width:56px;text-align:center}
+.bgz .cdsub{font-weight:800;font-size:15px}
+.bgz .cddate{display:flex;flex-direction:column;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.bgz .cddate input{font:inherit;font-size:14px;text-transform:none;letter-spacing:0;color:inherit;padding:5px 8px;border:1px solid #ccc;border-radius:8px;margin-top:2px}
 .bgz .err{color:var(--red);font-size:13px;margin:0 0 10px}
 .bgz .sum{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
 .bgz .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -1768,7 +1773,46 @@
     }, "📦 Add from catalog"), /*#__PURE__*/React.createElement("button", {
       className: "btn",
       onClick: load
-    }, "↻ Refresh")), /*#__PURE__*/React.createElement("div", {
+    }, "↻ Refresh")), (() => {
+      // Day counter for this event. The date is saved with the event, so it's the same in all three apps.
+      const d = ev.date ? new Date(ev.date + "T00:00:00") : null;
+      const t0 = new Date();
+      t0.setHours(0, 0, 0, 0);
+      const n = d ? Math.round((d - t0) / 86400000) : null;
+      const big = n === null ? "—" : n > 0 ? n : n === 0 ? "Today!" : Math.abs(n);
+      const sub = n === null ? "Set the event date to start the countdown" : n > 1 ? "days to go" : n === 1 ? "day to go" : n === 0 ? "the event starts today" : (n === -1 ? "day" : "days") + " since it started";
+      return /*#__PURE__*/React.createElement("div", {
+        className: "countdown"
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "cdnum"
+      }, big), /*#__PURE__*/React.createElement("div", {
+        style: {
+          flex: 1,
+          minWidth: 0
+        }
+      }, /*#__PURE__*/React.createElement("div", {
+        className: "cdsub"
+      }, sub), d && /*#__PURE__*/React.createElement("div", {
+        className: "hint",
+        style: {
+          margin: 0
+        }
+      }, ev.name, " · ", d.toLocaleDateString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric"
+      }))), /*#__PURE__*/React.createElement("label", {
+        className: "cddate"
+      }, "Event date", /*#__PURE__*/React.createElement("input", {
+        type: "date",
+        value: ev.date || "",
+        onChange: e => saveEv(x => ({
+          ...x,
+          date: e.target.value || undefined
+        }))
+      })));
+    })(), /*#__PURE__*/React.createElement("div", {
       className: "bar"
     }, /*#__PURE__*/React.createElement("input", {
       className: "search",
