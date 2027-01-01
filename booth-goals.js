@@ -548,6 +548,52 @@
 
   /* hh (Hen House app only): { products, setProducts, sales } — the app's own live lists, so a stock change made here
      goes through the app and isn't overwritten by it. onTtChange (Timber & Twine app only): reload its product grid. */
+  // Date box that keeps what you pick/type on screen and saves once it's a full date
+  // (the box sends blanks while you're mid-typing, which used to wipe it).
+  function DateBox({
+    value,
+    onSave
+  }) {
+    const [v, setV] = useState(value);
+    const [busy, setBusy] = useState(false);
+    useEffect(() => {
+      if (!busy) setV(value);
+    }, [value]);
+    const commit = async nv => {
+      if (nv === value || busy) return;
+      setBusy(true);
+      await onSave(nv);
+      setBusy(false);
+    };
+    return /*#__PURE__*/React.createElement("span", {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 6
+      }
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "date",
+      value: v,
+      onClick: e => {
+        try {
+          e.target.showPicker && e.target.showPicker();
+        } catch (x) {}
+      },
+      onChange: e => {
+        const nv = e.target.value;
+        setV(nv);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(nv)) commit(nv);
+      },
+      onBlur: e => {
+        const nv = e.target.value;
+        if (!nv && value) commit("");
+      }
+    }), busy && /*#__PURE__*/React.createElement("span", {
+      style: {
+        fontSize: 11
+      }
+    }, "Saving…"));
+  }
   function BoothGoals({
     app,
     hh,
@@ -1804,12 +1850,12 @@
         year: "numeric"
       }))), /*#__PURE__*/React.createElement("label", {
         className: "cddate"
-      }, "Event date", /*#__PURE__*/React.createElement("input", {
-        type: "date",
+      }, "Event date", /*#__PURE__*/React.createElement(DateBox, {
+        key: ev.id,
         value: ev.date || "",
-        onChange: e => saveEv(x => ({
+        onSave: v => saveEv(x => ({
           ...x,
-          date: e.target.value || undefined
+          date: v || undefined
         }))
       })));
     })(), /*#__PURE__*/React.createElement("div", {
