@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Timber &amp; Twine — POS</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Jost:wght@400;500;600;700&family=Cormorant+SC:wght@500;600&display=swap" rel="stylesheet">
@@ -85,6 +87,7 @@
     margin-top:3px;
   }
   .wreath{width:48px;height:48px;flex-shrink:0;}
+  .logo-img{height:68px;width:auto;flex-shrink:0;display:block;}
 
   .app-body{
     display:flex;
@@ -140,6 +143,7 @@
     .brand-word{font-size:28px;}
     .brand-tag{font-size:9px;}
     .wreath{width:38px;height:38px;}
+    .logo-img{height:52px;}
     main{padding:16px 14px 40px;}
     .panel{padding:14px;}
     .catalog-grid{grid-template-columns:repeat(2, 1fr); gap:10px;}
@@ -556,7 +560,7 @@ function Header() {
   return (
     <header className="site-header">
       <div className="brand">
-        <Wreath />
+        <img className="logo-img" src="logo.png" alt="Timber &amp; Twine logo" />
         <div>
           <div className="brand-word">Timber &amp; Twine</div>
           <div className="brand-tag">Custom Handmade Goods · POS</div>
