@@ -87,6 +87,7 @@
     margin-top:3px;
   }
   .wreath{width:48px;height:48px;flex-shrink:0;}
+  .brand-word-img{height:46px;width:auto;display:block;}
   .logo-img{height:68px;width:auto;flex-shrink:0;display:block;}
 
   .app-body{
@@ -144,6 +145,7 @@
     .brand-tag{font-size:9px;}
     .wreath{width:38px;height:38px;}
     .logo-img{height:52px;}
+    .brand-word-img{height:34px;}
     main{padding:16px 14px 40px;}
     .panel{padding:14px;}
     .catalog-grid{grid-template-columns:repeat(2, 1fr); gap:10px;}
@@ -562,7 +564,7 @@ function Header() {
       <div className="brand">
         <img className="logo-img" src="logo.png" alt="Timber &amp; Twine logo" />
         <div>
-          <div className="brand-word">Timber &amp; Twine</div>
+          <img className="brand-word-img" src="wordmark.png" alt="Timber &amp; Twine" />
           <div className="brand-tag">Custom Handmade Goods · POS</div>
         </div>
       </div>
